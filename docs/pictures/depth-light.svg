@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="800" height="420" viewBox="0 0 800 420" fill="#252b31" stroke-width="3" font-family="Helvetica Neue, Arial, sans-serif" font-size="30" font-weight="500" text-anchor="middle">
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="440" viewBox="0 0 800 440" fill="#252b31" stroke-width="3" font-family="Helvetica Neue, Arial, sans-serif" font-size="30" font-weight="500" text-anchor="middle">
 <title>Compare hip height with knee height during a squat</title>
 <defs>
   <path id="head" d="M-8 -110 C-10 -116 -16 -120 -15 -134 C-14 -157 21 -157 23 -135 C24 -128 25 -113 20 -109 Q17 -107 9 -108 L-5 -104Z"/>
@@ -35,7 +35,10 @@
   <use href="#arm" transform="translate(12 208) rotate(-10)"/>
   <g fill="#252b31"><use href="#points" x="-46" y="272"/><use href="#points" x="44" y="226"/></g>
 </g>
-<text x="148" y="380">Too high</text>
-<text x="400" y="380" fill="#164adb">Correct</text>
-<text x="652" y="380">Too deep</text>
+<text x="148" y="378">Too high</text>
+<text x="148" y="414" font-size="23" font-weight="400">Doesn't count</text>
+<text x="400" y="378" fill="#164adb">Just right</text>
+<text x="400" y="414" font-size="23" font-weight="400" fill="#164adb">Counts</text>
+<text x="652" y="378">Extra deep</text>
+<text x="652" y="414" font-size="23" font-weight="400">Counts, but no need</text>
 </svg>

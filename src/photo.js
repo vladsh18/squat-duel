@@ -4,7 +4,10 @@ export const PHOTO = {
   high: 100,                              // camera pixels from forehead to chin: enough detail to be worth showing
   shut: 0.5,                              // closed eyes score above this, laughing eyes below it
   turn: 20, dark: 55, bright: 215, uneven: 0.5, sharp: 0.5,
-  looks: 20, picks: 3, apart: 800,        // pictures to take, how many to offer, and ms between offered ones
+  picks: 3, apart: 600,                   // how many to offer, and ms between them. Two never rule out a third within most
+  every: 150, most: 3000,                 // ms between pictures, and the longest that taking them lasts
+  nearer: 1.15, walk: 2000,               // a face this much bigger is still walking up. For so many ms that starts it over
+  smile: 0.5,                             // a real smile scores .8, a neutral face about .1
   size: 320,                              // side of the saved photo
 };
 
@@ -21,6 +24,20 @@ export function best(looks){
   for (const l of good.sort((a, b) => flaws(a, top) - flaws(b, top) || charm(b, top) - charm(a, top)))
     if (picks.length < PHOTO.picks && picks.every(p => Math.abs(p.at - l.at) >= PHOTO.apart)) picks.push(l);
   return picks;
+}
+
+// Adds a look to the good ones so far. The first good one starts the clock: looks[0].at.
+export function collect(looks, look){
+  if (!usable(look)) return looks;
+  const [first] = looks, since = first?.since ?? look.at;            // since: when they were first near enough
+  if (!first || look.high > first.high * PHOTO.nearer && look.at - since <= PHOTO.walk) return [{ ...look, since }];
+  return [...looks, look];
+}
+// Time to stop: there are three flawless smiles to choose from, or it took long enough.
+export function enough(looks, now){
+  if (!looks.length) return false;
+  const picks = best(looks), top = Math.max(...looks.map(l => l.edges));
+  return now - looks[0].at >= PHOTO.most || picks.length === PHOTO.picks && picks.every(l => !flaws(l, top) && l.smile >= PHOTO.smile);
 }
 
 // pixels: RGBA of the face alone, side x side. uneven: 0 when both halves are as bright, near 1 when one is black.

@@ -8,7 +8,7 @@ import { POINT } from './people.js';
 
 export const RULES = Object.freeze({
   depth:   0.85,   // 0 = standing, 1 = hips level with knees. Must reach this...
-  deep:    1.15,   // ...without going below this
+  deep:    1.15,   // below this it still counts, with a hint that less is enough
   start:   0.30,   // deeper than this and a rep has begun
   stand:   0.15,   // back above this and the player is standing again
   partial: 0.50,   // rising past this without standing up spoils the rep...
@@ -80,7 +80,8 @@ export class SquatJudge {
   }
 
   // Returns null, { ok:true } for a correct squat, or { ok:false, why } where
-  // why is 'low' | 'deep' | 'lean' | 'stand' | 'fast'. Verdicts also carry the numbers
+  // why is 'low' | 'lean' | 'stand' | 'fast'. A squat that went deeper than needed is
+  // { ok:true, deep:true }. Verdicts also carry the numbers
   // behind them: deepest, upright (at its worst) and ms.
   update(sample, now){
     const R = this.rules;
@@ -133,8 +134,7 @@ export class SquatJudge {
     if (this.bottom < R.partial) return null;              // shuffling, not a squat
     const why = now - this.startedAt < R.minMs ? 'fast'
               : this.bottom < R.depth          ? 'low'
-              : this.bottom > R.deep           ? 'deep'
               : this.upright < R.upright       ? 'lean' : null;
-    return { ok: !why, ...(why && { why }), ...this.#facts(now) };
+    return { ok: !why, ...(why ? { why } : this.bottom > R.deep && { deep: true }), ...this.#facts(now) };
   }
 }

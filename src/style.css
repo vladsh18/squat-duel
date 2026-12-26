@@ -23,6 +23,16 @@ button:disabled { cursor:wait; opacity:.7 }
 button:focus-visible,input:focus-visible { outline:3px solid white; outline-offset:2px; box-shadow:0 0 0 7px #164adb }
 button:hover { text-decoration:underline }
 main,#arena,#speed,#keyHelp,.position,#orderBox { display:none }
+/* always in the same corner, whatever the screen */
+#leave {
+  position:fixed; z-index:9; right:1rem; bottom:1rem; display:flex; align-items:center; gap:.5em;
+  height:max(38px,2.9rem); padding:0 .85em; border-radius:.8rem;
+  font-size:max(14px,1.3rem); background:var(--navy); color:white; box-shadow:0 0 0 2px #ffffff59;
+}
+#leave svg { width:.95em; height:.95em }
+#leave.sure { background:#ffeb49; color:var(--navy) }
+/* on a tall screen the questions fill the bottom, so it moves to the top */
+@media (orientation:portrait) { body:has(:is(#choose,#shoot):not([hidden])) #leave { top:1rem; bottom:auto } }
 [data-phase=START] #page-start,[data-phase=RESULT] #page-result,[data-phase=BOARD] #page-board {
   display:grid; min-height:100dvh; place-items:center; padding:1rem 0;
 }
@@ -286,12 +296,12 @@ body:has(#shoot:not([hidden])) { overflow:hidden }
 .way.main.signing { background-color:white; --fill:#9fd0ff }
 [dir=rtl] .way.signing { background-image:linear-gradient(to left,var(--fill) calc(var(--sign)*100%),transparent 0) }
 /* Moves on by itself after a quiet while: a soft line, no countdown. */
-.way.soon { position:relative }
-.way.soon::after {
+:is(.way,.pick).soon { position:relative }
+:is(.way,.pick).soon::after {
   content:""; position:absolute; inset-inline:.8vh; bottom:.55vh; height:.6vh; border-radius:1vh;
   background:currentColor; opacity:.4; transform:scaleX(var(--wait)); transform-origin:left;
 }
-[dir=rtl] .way.soon::after { transform-origin:right }
+[dir=rtl] :is(.way,.pick).soon::after { transform-origin:right }
 #colorsCalm { margin-top:1rem; font-size:1.9rem; font-weight:650; color:#dbe5fb; text-wrap:balance }
 
 /* A score strip below the live action. Away from the camera use the same
@@ -305,8 +315,9 @@ body:has(#shoot:not([hidden])) { overflow:hidden }
 [data-phase=WHO] #choose { top:auto; bottom:0; transform:translateX(-50%); border-radius:3vh 3vh 0 0 }
 #chooseTitle { font-size:5.7vh; font-weight:900; line-height:1.05; letter-spacing:-.04em; color:var(--team); max-width:100%; overflow-wrap:anywhere; text-wrap:balance }
 #choose[data-step=check] #chooseTitle { font-size:8vh }
-#chooseHow { font-size:3vh; color:#dbe5fb }
-#chooseHow:empty,#saved:empty,#others:empty { display:none }
+#chooseHow,#chooseLater { font-size:3vh; color:#dbe5fb; text-wrap:balance }
+#chooseLater { font-size:2.5vh; font-weight:600; opacity:.85 }
+#chooseHow:empty,#chooseLater:empty,#saved:empty,#others:empty { display:none }
 #saved,.answers { display:flex; gap:1vh; align-items:center; justify-content:center; width:100% }
 .pick { display:flex; align-items:center; justify-content:center; gap:.65vh; min-width:0; border-radius:1.4vh; background:#23386b; padding:.7vh; font-size:3.3vh; line-height:1.1 }
 #saved .pick { flex:0 1 25vh; flex-direction:column; position:relative; min-height:16vh; font-weight:800 }
@@ -447,7 +458,7 @@ body:not([data-phase=START],[data-phase=RESULT],[data-phase=BOARD]) #arena { dis
 @media (max-aspect-ratio:1/1) {
   #choose { width:96vw; padding:2.5vw; gap:2vw; border-radius:5vw }
   #chooseTitle { font-size:7.5vw } #choose[data-step=check] #chooseTitle { font-size:10vw }
-  #chooseHow { font-size:4.2vw; text-wrap:balance }
+  #chooseHow { font-size:4.2vw } #chooseLater { font-size:3.7vw }
   #saved { gap:1.4vw }
   #saved .pick { flex:1 1 0; min-height:27vw; padding:1.2vw; gap:.9vw; font-size:3.7vw }
   #saved .face { width:13vw; height:13vw }
@@ -641,7 +652,7 @@ body:has(:is(#choose,#shoot):not([hidden])) #hold.side1,
 body:not([data-phase=WHO]):has(#choose:not([hidden])) #hold,
 body:has(#shoot:not([hidden])) #hold { top:12%; width:min(14vh,11vw) }
 [data-phase=COLORS] #hold { top:83% }
-.way.soon::after { height:.75vh; opacity:.65 }
+:is(.way,.pick).soon::after { height:.75vh; opacity:.65 }
 #shoot[data-step=pick] #shootTitle { font-size:min(9vh,11vw) }
 #shoot[data-step=pick] #shootSign { max-width:70vw }
 .shot[aria-pressed=true] { box-shadow:0 0 0 .5vmin var(--navy),0 0 0 .85vmin white }

@@ -32,7 +32,7 @@ const setting = {
 const t = key => WORDS[key][Number(voice === 'he')];
 const SIDE = ['side0','side1'];
 const displayName = p => p.known?.name ?? t(p.color);
-const MISSES = ['low','deep','stand','lean','fast'];
+const MISSES = ['low','stand','lean','fast'];
 let problemKey = '', loadingKey = '';
 function paintLanguage(){
   const he = voice === 'he';
@@ -55,14 +55,14 @@ function paintLanguage(){
     localize(el,he).textContent = (video.srcObject?.active ? t('live')+' · ' : '')+t('privacy');
   for (const id of ['orderBox','place1','place2','cue1','cue2','problem','loading','missTable']) localize($(id),he);
   for (const el of all('.board')) localize(el,he);
-  $('turnOn').hidden = !!tracker;
+  $('turnOn').hidden = !!tracker; paintLeave();
   $('problem').textContent = problemKey ? t(problemKey) : '';
   $('loading').textContent = loadingKey ? t(loadingKey) : '';
 }
 const WAY_BACK = { back: 'STEP BACK', closer: 'COME CLOSER', left: 'STEP LEFT', right: 'STEP RIGHT' };
 const FORGIVE_MS = 400;                      // short tracking gaps are ignored
 const HOLD_MS = 3000, HOLD_LOOKS = 15;       // standing still while the body is measured
-const LOOKS_NEEDED = 3, LOOKS_KEPT = 6;      // face samples before deciding who it is
+const LOOK_EVERY = 300, LOOKS_NEEDED = 4, LOOKS_KEPT = 6;      // ms between looks at a face, and looks before deciding who it is
 
 /* ------------------------------- players ------------------------------- */
 class Player {
@@ -72,7 +72,7 @@ class Player {
     this.standing = this.spot = null;         // learned while they stand still
     this.body = this.points = this.world = null;
     this.seen = false; this.gone = 99; this.wholeAt = -Infinity;
-    this.warn = ''; this.cue = null; this.advice = ''; this.adviceAt = 0; this.record = false;
+    this.warn = ''; this.cue = null; this.advice = ''; this.adviceAt = 0; this.deepAt = -Infinity; this.record = false;
     this.settle(); this.meet();
   }
   settle(){ this.judge.reset(); this.depth = 0; this.reached = false; }
@@ -280,10 +280,11 @@ function judge(p, now){
   const other = players[1 - p.seat], rival = other.squats, passing = p.squats === rival;
   p.squats++;
   other.behind = Math.max(other.behind, p.squats - rival);
-  p.cue = { until: now + 900 };
+  p.cue = { deep: result.deep, until: now + (result.deep ? 1400 : 900) };
   sound.play('squat', p.squats);
   if (roundSecs - played < 6.5) return;                     // the last seconds are counted out loud
   const who = p.seat, missed = MISSES.some(k => p.misses[k]);
+  if (result.deep && now - p.deepAt > 10000){ p.deepAt = now; return void guide.say('deep', { who }); }   // it counted, so not every time
   if (p.squats === rival && p.behind >= 3) guide.say('caught', { who });
   else if (p.squats % 5 === 0) guide.say('streak', { who, n: p.squats });
   else if (passing && p.squats > 2) guide.say('lead', { who });
@@ -408,15 +409,16 @@ function paintHold(now){
    or question starts it over. */
 const PATIENT = 12000;
 let waitFor = '', waitFrom = 0, waiting = null;
-function waited(now, what, does){
-  if (what !== waitFor || guide.talking || speaking() || players.some(p => p.hold.done > 0)){ waitFor = what; waitFrom = now; }
-  const done = Math.min(1, (now - waitFrom) / PATIENT);
+// ownVoice: the wait goes on while the game itself is talking.
+function waited(now, what, does, patient = PATIENT, ownVoice = false){
+  if (what !== waitFor || guide.talking && !ownVoice || speaking() || players.some(p => p.hold.done > 0)){ waitFor = what; waitFrom = now; }
+  const done = Math.min(1, (now - waitFrom) / patient);
   waiting = { does, done };
   return done === 1;
 }
 function paintWaiting(){
-  for (const b of all('#ways .way')){
-    const it = waiting?.does === b.dataset.do;
+  for (const b of all('#ways .way,#others .pick')){
+    const it = !!waiting && waiting.does === (b.dataset.do ?? b.dataset.pick);
     b.classList.toggle('soon', it); if (it) b.style.setProperty('--wait', waiting.done.toFixed(4));
   }
   waiting = null;
@@ -498,7 +500,7 @@ let brain = null, eyesReady = false, noEyes = false, refused = [];
 const headshot = new OffscreenCanvas(VIEW, VIEW).getContext('2d', { willReadFrequently: true });
 function meetPlayers(now){
   if (!eyesReady || brain.busy || !['SETUP', 'WHO', 'READY'].includes(phase)) return;
-  const p = players.filter(q => q.seen && q.body.whole && now - q.faceAt > 450 && (q.faces.length < LOOKS_KEPT || !q.settled && now - q.faceAt > 1500))
+  const p = players.filter(q => q.seen && q.body.whole && now - q.faceAt > LOOK_EVERY && (q.faces.length < LOOKS_KEPT || !q.settled && now - q.faceAt > 1500))
     .sort((a, b) => a.faceAt - b.faceAt)[0];
   if (!p) return;
   p.faceAt = now;
@@ -559,14 +561,15 @@ function seatPlayer(p, player){
 
 /* ---------------------------- who is playing ----------------------------
    A face the camera knows is never asked. One it probably knows gets "Dana?".
-   Anyone else says a name, chooses a saved player, or just plays. The same panel
+   Anyone else says a name, chooses a saved player, or plays under their color: that is what
+   happens after a quiet while, or when someone says "start". The same panel
    changes players from READY and RESULT, and names from the leaderboard.
    ask: { p, step: pick | name | check, options, at, heard, guess } or { p, shoot }. */
 let toAsk = [], ask = null, whoSince = 0, invitedMore = false;
 const OTHERS = 3;                                             // saved players shown at once
 const NEW = { does: 'join', word: 'newPlayer' }, GUEST = { does: 'guest', word: 'doGuest' };
 // The camera goes first: ask only after a good look, or when there is nothing to compare with.
-const puzzled = (p, now) => noEyes || !roster.players.some(q => q.faces.length) || p.faces.length >= LOOKS_KEPT || now - whoSince > (eyesReady ? 7000 : 15000);
+const puzzled = (p, now) => noEyes || !roster.players.some(q => q.faces.length) || p.faces.length >= LOOKS_KEPT || now - whoSince > (eyesReady ? 4000 : 15000);
 
 function stepWho(now){
   if (ask){ if (ask.auto && ask.p.settled && (ask.step === 'pick' || ask.guess)) return closeAsk(); return stepAsk(now); }
@@ -581,6 +584,7 @@ function changePlayers(){
   if (phase === 'RESULT') askWho(toAsk[0], false); else enter('WHO');
 }
 function askWho(p, auto){
+  if (eyesReady) wakeMind();                                  // whoever signs up now has a photo taken next
   const taken = q => auto && players[1 - p.seat].known === q;
   const guess = auto ? roster.guess(p.faces, q => taken(q) || p.denied.includes(q)) : null;
   const saved = roster.alike(p.faces).filter(q => q !== p.known && !taken(q)).map(player => ({ player }));
@@ -599,10 +603,14 @@ function askRename(){
 }
 function stepAsk(now){
   if (ask?.shoot) return stepShoot(now);
+  if (nameless() && !$('typed').name.value && waited(now, 'who' + ask.p.seat + ask.step + ask.at, 'guest')) return playAsColor();
   if (ask || !guide.quietFor(900) || speaking() || phase !== 'RESULT') return;    // a choice waits as long as it takes
   if (toShoot.length) return shoot(toShoot.shift(), 'photoAgain');
   if (!invitedMore && listening === 'on') invitedMore = guide.say('more');
 }
+// A new player who has not given a name yet
+const nameless = () => !!ask?.auto && !ask.guess && ['name', 'pick'].includes(ask.step);
+function playAsColor(){ const { p } = ask; seatPlayer(p, null); closeAsk('justPlay', { color: guide.colorOf(p.color) }); }
 // done with this question, on to the next one
 function closeAsk(line, vars){
   const p = ask?.p;
@@ -623,7 +631,12 @@ function answer({ command, name }){
     paintAsk(); return void guide.say(wasGuess ? 'whoAgain' : ask.step === 'name' ? 'repeatName' : ask.rename ? 'whoseName' : 'whoAgain');
   }
   if (ask.step === 'check') return what === 'yes' ? acceptName(ask.heard) : void guide.say(ask.guess ? 'guessName' : 'checkName', { heard: ask.heard });
-  if (!ask.rename && ['guest', 'no', 'skip'].includes(what)){ const { p } = ask; seatPlayer(p, null); return closeAsk('justPlay'); }
+  if (what === 'start' && nameless()){                                   // for both, unless the other one looks familiar
+    const other = players[1 - ask.p.seat], now = performance.now();
+    if (!other.settled && puzzled(other, now) && !roster.guess(other.faces, () => false)) seatPlayer(other, null);
+    return playAsColor();
+  }
+  if (!ask.rename && ['guest', 'no', 'skip'].includes(what)) return playAsColor();
   if (!ask.rename && what === 'join') return askName();
   if (ask.step === 'pick'){
     if (what === 'next') return moveTo((ask.at + 1) % ask.options.length);
@@ -669,46 +682,48 @@ function leaveAsk(what){
 }
 
 /* ------------------------------- the photo -------------------------------
-   One player comes close and smiles. The best three of about 20 looks are offered
-   side by side, the best one first. Only the chosen one is saved; the others are
-   gone with the page. After signing up, and whenever someone wants a new one.    */
+   One player comes close and smiles. Pictures are taken until three are good, for
+   3 seconds at most, and offered side by side, the best one first. Only the chosen
+   one is saved; the others are gone with the page. After signing up, and whenever
+   someone wants a new one.                                                       */
+const KEEP_MS = 5000, ANSWER_MS = 2000;        // the lit photo is kept this long after it appears, and never sooner after the question
 let mind = null, toShoot = [], shots = 0;
+const wakeMind = () => mind ??= loadFaceMind().catch(problem => note('error', { message: 'photo: ' + problem.message }));
 const mirror = $('mirror').getContext('2d');
 async function shoot(p, line){
-  const s = { step: 'come', since: performance.now(), lookAt: 0, at: 0, picks: [], own: ++shots };
+  const s = { step: 'come', since: performance.now(), lookAt: 0, at: 0, done: 0, picks: [], own: ++shots };
   ask = { p, shoot: s, tries: 0 };
-  guide.say(line, { heard: p.name });
+  if (line) guide.say(line, { heard: p.name });
   paintAsk(); paintShoot(); paintListening();
-  mind ??= loadFaceMind().catch(problem => note('error', { message: 'photo: ' + problem.message }));
   s.booth = new Booth({ video, brain, faces: [...p.known.faces, ...p.faces],
-    rivals: players.filter(q => q !== p).flatMap(q => q.faces), mind: await mind });
+    rivals: players.filter(q => q !== p).flatMap(q => q.faces), mind: await wakeMind() });
 }
 function stepShoot(now){
   const { shoot: s, p } = ask, { booth } = s;
-  if (s.step === 'pick'){ if (waited(now, 'photo' + s.own + s.at, 'yes')) keepPhoto(); return; }
+  if (s.step === 'pick'){ if (waited(now, 'photo' + s.own + s.at, 'yes', KEEP_MS, true) && guide.quietFor(ANSWER_MS)) keepPhoto(); return; }
   paintMirror();
   if (s.step === 'come' && now - s.since > 15000) waiting = { does: 'skip', done: (now - s.since - 15000) / 15000 };
   if (s.step === 'come' && now - s.since > 30000){ endShoot('nobody came'); return; }
-  if (s.step === 'smile' && (booth.looks.length >= PHOTO.looks || now - s.nearAt > 10000)){
+  if (s.step === 'smile' && !booth.looks.length && now - s.nearAt > 10000) return endShoot('none good enough');     // eyes shut or cut off all along
+  if (booth?.looks.length) $('filled').style.setProperty('--done', s.done = Math.min(1, Math.max(s.done, (now - booth.looks[0].at) / PHOTO.most)));
+  if (booth?.enough(now)){
     s.picks = booth.best(); note('photo', { player: p.seat, looks: booth.looks.length, offered: s.picks.length });
-    if (!s.picks.length) return endShoot('none good enough');
     s.step = 'pick'; sound.play('ready'); guide.say('photoPick', { n: s.picks.length }); paintShoot(); paintListening(); return;
   }
-  if (!booth || s.busy || brain.busy || now - s.lookAt < 350) return;
+  if (!booth || s.busy || brain.busy || now - s.lookAt < PHOTO.every) return;
   s.busy = true; s.lookAt = now;
   booth.look(now).then(seen => {
     s.busy = false;
     if (ask?.shoot !== s) return;
     if (seen !== s.seen) note('photo', { player: p.seat, seen: s.seen = seen });
-    if (seen === 'ok' && s.step === 'come'){ s.step = 'smile'; s.nearAt = performance.now(); sound.play('reach', p.seat); guide.say('photoSmile'); paintShoot(); }
+    if (seen === 'ok' && s.step === 'come'){ s.step = 'smile'; s.nearAt = performance.now(); sound.play('reach', p.seat); paintShoot(); }
     else if (seen === 'far' && s.step === 'come' && now - s.since > 6000) guide.say('photoNear');
-    $('filled').style.setProperty('--done', Math.min(1, booth.looks.length / PHOTO.looks));
   }, problem => { note('error', { message: 'photo: ' + problem.message }); if (ask?.shoot === s) endShoot('error'); });
 }
 const NTH = ['first', 'second', 'third'];
 function judgePhoto(what){
   const { shoot: s, p } = ask, pick = NTH.indexOf(what);
-  if (what === 'again') return shoot(p, 'photoAgain');
+  if (what === 'again') return shoot(p, s.step === 'come' ? 'photoAgain' : '');       // already close: nothing to explain
   if (['skip', 'stop', 'back', 'no'].includes(what)) return endShoot('refused');
   if (s.step !== 'pick') return;
   if (s.picks[pick]) s.at = pick;
@@ -720,7 +735,8 @@ function keepPhoto(){
   const { p, shoot: s } = ask, src = s.picks[s.at];
   p.photo = { src }; if (!roster.picture(p.known, src)) note('error', { message: 'photo: not saved, storage is full' });
   note('photo', { player: p.seat, kept: s.at + 1 });
-  if (phase === 'RESULT') paintResult(); closeAsk('photoSaved');
+  sound.play('reach', p.seat); invitedMore = false;            // the sound says it is saved
+  if (phase === 'RESULT') paintResult(); closeAsk();
 }
 function endShoot(why){ note('photo', { player: ask.p.seat, ended: why }); closeAsk('photoKept'); }
 function paintMirror(){
@@ -768,7 +784,7 @@ const ORDERS = {
   PAUSE:  { resume: goOn, start: goOn, stop: leaveMatch, back: leaveMatch, again: newDuel },
   RESULT: { again: newDuel, start: newDuel, stop: goHome, back: goHome, board: openBoard, games: openGames, rename: askRename,
             players: changePlayers, stranger: changePlayers, join: changePlayers,
-            photo: () => { toShoot = eyesReady ? players.filter(p => p.known) : []; } },
+            photo: () => { toShoot = eyesReady ? players.filter(p => p.known) : []; if (toShoot.length) wakeMind(); } },
   BOARD:  { back: leaveBoard, stop: leaveBoard, board: openBoard, games: openGames, rename: askRename, next: turnPage },
 };
 // What the action bar offers now, the main thing first: [does, word, sign].
@@ -832,7 +848,7 @@ async function hear(early, whole){
   hearing = true;
   const think = pcm => (naming
     ? brain.ask('name', { pcm, own: voice, lang: guide.lang === 'he' ? 'he' : 'en', known: roster.players.map(p => p.name), wrong: asking.wrong,
-        allowed: ['stop', 'back', ...asking.step === 'pick' ? ['next', ...asking.rename ? ['yes'] : ['me', 'join']] : [], ...asking.rename ? [] : ['guest']] })
+        allowed: ['stop', 'back', ...asking.step === 'pick' ? ['next', ...asking.rename ? ['yes'] : ['me', 'join']] : [], ...asking.rename ? [] : ['guest'], ...asking.auto ? ['start'] : []] })
     // "number two" sounds like "no", so choosing between photos does without it
     : asking ? brain.ask('command', { pcm, own: voice, allowed: asking.shoot?.step === 'pick' ? ['yes', 'next', 'again', 'skip', 'back', ...NTH.slice(0, asking.shoot.picks.length)]
         : ['yes', 'no', 'skip', 'again', 'stop', 'back'].filter(w => asking.shoot ? w !== 'yes' : !['skip', 'again'].includes(w)) })
@@ -896,7 +912,7 @@ function setVoice(choice){
   voice = ['en', 'he'].includes(choice) ? choice : 'off';
   guide.set(sound.on ? voice : 'off'); setting.write('voice', voice);
   if (voice === 'off') closeEars();
-  else if ((tracker || opening) && !mic && listening !== 'loading') pickUp().then(openEars);
+  else if ((tracker || opening && !left) && !mic && listening !== 'loading') pickUp().then(openEars);
   if (phase !== 'START') paintLanguage();
   paintVoice(); paintListening(); paintSwatches();
   paintAsk(); paintShoot();
@@ -969,7 +985,7 @@ function paintPlay(now){
     } else if (!['up','lower','deep'].includes(action)) place = t(action === 'back' ? 'stepBack' : action);
     show('place'+n,place); $('setup'+n).classList.toggle('ok',place === '✓');
     const cue = phase === 'PLAY' && !place && p.cue?.until>now ? p.cue : null;
-    show('cue'+n,!cue ? '' : cue.why ? '× '+t('not'+cue.why[0].toUpperCase()+cue.why.slice(1)) : '\u200e+1');            // the mark keeps the plus in front in Hebrew
+    show('cue'+n,!cue ? '' : cue.why ? '× '+t('not'+cue.why[0].toUpperCase()+cue.why.slice(1)) : '\u200e+1' + (cue.deep ? ' · '+t('notDeep') : ''));            // the mark keeps the plus in front in Hebrew
     $('cue'+n).classList.toggle('miss',!!cue?.why);
   });
   const left = Math.max(0,Math.ceil(roundSecs-played)), late = phase === 'PLAY' && left<=10;
@@ -1097,6 +1113,7 @@ function paintAsk(){
   $('chooseTitle').textContent = step === 'check' ? name(heard) + '?' : step === 'name' ? who ? t('instead').replace('*', name(who.name)) : ask.first ? t('who').replace('*', color) : t('whatName')
     : p ? t('who').replace('*', color) : t('whose');
   $('chooseHow').textContent = step === 'check' ? t(ask.guess ? 'isYou' : 'yes') : listening !== 'on' ? '' : step === 'name' ? t(ask.first ? 'sayYours' : 'sayName') : t(!p ? 'sayWhose' : options.length > 2 ? 'sayOrPick' : 'sayNew');
+  $('chooseLater').textContent = nameless() ? t('forNow').replace('*', t(p.color)) : '';
   const typed = $('typed'); typed.hidden = step !== 'name';
   if (step === 'name' && typed.dataset.for !== step){ typed.name.value = ''; if (listening !== 'on') setTimeout(() => typed.name.focus()); }
   typed.dataset.for = step; typed.name.placeholder = typed.name.ariaLabel = t('name'); typed.querySelector('button').textContent = t('keep');
@@ -1177,7 +1194,7 @@ function saveFile(text, at){
 
 /* --------------------------------- start --------------------------------- */
 // The models load as soon as the page is up, so they are ready when someone clicks.
-let tracking = null, opening = false, ticking = false;
+let tracking = null, opening = false, left = false, ticking = false;
 function wakeModels(){
   tracking ??= loadTracker();
   tracking.catch(() => { tracking = null; });                // the click tries again and tells the player
@@ -1188,16 +1205,19 @@ function wakeModels(){
 }
 async function open(){
   if (tracker) return newDuel();
+  if (opening) return;
   const button = $('turnOn'), say = key => { loadingKey = key; paintLanguage(); };
-  button.disabled = opening = true; problemKey = '';
+  button.disabled = opening = true; left = false; problemKey = '';
+  const stay = () => { if (left) throw new Error('left while starting'); };   // whatever was turned on meanwhile goes off below
   sound.wake();                                             // needs this click
   try {
     say('waiting');
-    const camera = await openCamera(video);
+    const camera = await openCamera(video); stay();
     if (voice !== 'off' && !mic) await pickUp();
+    stay();
     say('starting');
     wakeModels();
-    const loaded = await tracking;
+    const loaded = await tracking; stay();
     tracker = loaded.tracker;
     log.info = { browser: navigator.userAgent, camera: `${video.videoWidth}x${video.videoHeight}`, cameraFps: camera.frameRate,
       window: `${innerWidth}x${innerHeight}`, ...loaded.about };
@@ -1206,20 +1226,43 @@ async function open(){
     newDuel();
     if (!ticking){ ticking = true; awaitPicture(); requestAnimationFrame(now => { lastFrame = now; tick(now); }); }
   } catch (problem){
-    console.error(problem); note('error', { message: `start: ${problem.name} ${problem.message}` });
-    problemKey = ({ NotAllowedError:'blocked', NotFoundError:'missing', OverconstrainedError:'missing',
+    hangUp(video.srcObject); tracker = null; video.srcObject = null; closeEars();
+    if (!left) console.error(problem);
+    note('error', { message: `start: ${problem.name} ${problem.message}` });
+    problemKey = left ? '' : ({ NotAllowedError:'blocked', NotFoundError:'missing', OverconstrainedError:'missing',
       NotReadableError:'used' })[problem.name] ?? 'error';
   }
   button.disabled = opening = false; say('');
 }
 // Unplugged, or taken away in the browser's settings: back to the first screen, where it can be turned on again.
-function cameraLost(){
-  note('error', { message: 'camera: gone' });
-  tracker = null; video.srcObject = null; problemKey = 'missing';
+function cameraLost(){ note('error', { message: 'camera: gone' }); cameraOff('missing'); }
+function cameraOff(problem = ''){
+  hangUp(video.srcObject); closeEars();
+  tracker = null; video.srcObject = null; problemKey = problem;
   goHome(); paintLanguage(); paintListening();
 }
+// The X on every screen: camera and microphone off, back to the first screen. From there it closes the tab.
+// In the middle of a match it asks once more, because that match is not kept.
+let sureAt = -Infinity;
+function leave(){
+  if (['COUNT', 'PLAY', 'PAUSE'].includes(phase) && players.some(p => p.squats) && performance.now() - sureAt > 4000){
+    sureAt = performance.now(); if (phase === 'PLAY') pause();
+    paintLeave(); setTimeout(paintLeave, 4100); return;
+  }
+  sureAt = -Infinity;
+  if (tracker || opening || video.srcObject || mic){
+    left = true; note('left', { phase }); cameraOff(); paintLeave(); return;
+  }
+  window.close();                                            // browsers may refuse this, then say so
+  setTimeout(() => { problemKey = 'closeTab'; paintLanguage(); }, 300);
+}
+function paintLeave(){
+  const sure = performance.now() - sureAt < 4000, b = $('leave');
+  localize(b, voice === 'he'); b.classList.toggle('sure', sure); b.title = t('leave');
+  $('leaveText').textContent = t(sure ? 'sureLeave' : 'leave');
+}
 
-$('turnOn').onclick = open;
+$('turnOn').onclick = open; $('leave').onclick = leave;
 $('saveLog').onclick = saveLog;
 $('bodyLines').onclick = () => setSkeleton(!skeleton);
 $('soundOn').onclick = () => setSound(!sound.on);
@@ -1233,7 +1276,7 @@ function step(by){
   else if (ask?.shoot?.step === 'pick'){ const s = ask.shoot; s.at = (s.at + by + s.picks.length) % s.picks.length; paintShoot(); }
 }
 const KEYS = {
-  s: () => setSkeleton(!skeleton), m: () => setSound(!sound.on), l: saveLog, c: newDuel,
+  q: leave, s: () => setSkeleton(!skeleton), m: () => setSound(!sound.on), l: saveLog, c: newDuel,
   p: () => phase === 'PAUSE' ? goOn() : ORDERS[phase].pause?.(),
   e: () => { if (phase === 'PLAY' || phase === 'PAUSE') finish(); },
   escape: () => act('back'), b: () => act('back'), t: () => { if (!ask) ORDERS[phase].board?.(); },
