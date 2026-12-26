@@ -35,6 +35,8 @@ You can try another depth limit on the same recording by adding `depth=0.7`. The
 | `src/squat-judge.js`, `src/foot-spot.js` | Decides what counts |
 | `src/ears.js`, `src/commands.js`, `src/signs.js` | Voice commands and arm signs |
 | `src/words.js`, `src/guide.js` | Everything the game shows and says |
+| `src/coach.js` | What to say while people get into place |
+| `src/clips.js`, `voice` | The recorded English voice. Lines without a recording use the computer's own voice, so you can change a text freely |
 | `src/roster.js`, `src/faces.js`, `src/booth.js` | Players, faces and photos |
 | `src/games.js`, `src/debug-log.js` | Last games and logs |
 | `src/store.js` | Saving in the browser |

@@ -1,5 +1,11 @@
 # Changelog
 
+## Not released yet
+
+- English has a new, warmer voice. It is recorded, so it sounds the same on every computer.
+- The game speaks calmly while you get ready: one thing at a time, with a pause in between.
+- You can answer in the pause, before the next line.
+
 ## 0.2.0
 
 - A squat that goes deeper than needed now counts. The game just lets you know.

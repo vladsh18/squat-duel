@@ -25,6 +25,7 @@ const LONG_GAP = { sayStart: 14000, places: 12000, photoNear: 6000,   // while p
 // that finds the voice busy is dropped: whoever asked for it asks again if it is still true. Level 3 answers
 // a player, so it waits its turn. Only these cannot wait, and even they cut a line between two words.
 const URGENT = new Set(['count', 'go', 'paused', 'away', 'strayed', 'win', 'draw']);
+const CLOSING = new Set(['hello', 'saved', 'justPlay', 'photoKept', 'renamed']);   // the last word on a question, true on the next screen too
 const ARRIVED = 'photoPick';                         // the photos are taken, so nobody has to be told to come close
 const WORD_MS = 250;                                 // how long an urgent line waits for the word to end
 // Silence between two lines: while people get ready, before an answer to what one of them just said or did, and while they squat.
@@ -231,7 +232,8 @@ export class Guide {
 
   // Nothing that was said or waiting matters any more.
   hush(){ this.next = null; this.heard.clear(); this.moved.clear(); this.#cut(); }
-  // The game moved on, so a line that still waits is no longer true.
+  // The game moved on, so most lines that still wait are no longer true.
+  movedOn(){ if (!CLOSING.has(this.next?.key)) this.forget(); }
   forget(){
     if (!this.next || URGENT.has(this.next.key)) return;
     this.heard.delete(this.next.id); this.next = null;

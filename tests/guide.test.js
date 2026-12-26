@@ -347,3 +347,12 @@ test('players are heard in the silence before the next line, but not while the v
   assert.equal(t.guide.aloud, false); assert.ok(t.guide.talking);     // still something to say, so nothing else moves on
   t.wait(1700); assert.ok(t.guide.aloud);
 });
+test('a reply that closes a question is still said when the game has moved on', () => {
+  const t = calm(); t.guide.say('whoPlays', { color: 'Yellow' }); t.finish(); t.wait(400);
+  t.guide.enough(); t.guide.say('justPlay', { color: 'Yellow' }); t.guide.movedOn(); t.wait(400);
+  assert.match(t.texts().at(-1), /^Yellow it is/);
+});
+test('a question or an instruction that still waited is dropped when the game moves on', () => {
+  const t = calm(); t.guide.say('still'); t.guide.say('whoPlays', { color: 'Blue' }); t.guide.movedOn(); t.finish(); t.wait(5000);
+  assert.equal(t.said.length, 1);
+});

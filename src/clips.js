@@ -32,7 +32,8 @@ export function pieces(text, recorded){
 }
 pieces.key = text => text.trim().split(/\s+/).map(word).filter(Boolean).join(' ');
 
-// voice/he.mp3 holds all recordings one after the other, voice/he.json says which bytes are which line.
+// voice/en.mp3 holds all recordings one after the other, voice/en.json says which bytes are which line.
+// tools/voice-script.mjs lists what has to be recorded, tools/voice-pack.py makes the two files.
 export class Clips {
   constructor({ fetch = (...a) => globalThis.fetch(...a), makeAudio = () => new AudioContext() } = {}){
     Object.assign(this, { fetch, makeAudio }); this.sets = new Map(); this.loading = new Map(); this.audio = null;

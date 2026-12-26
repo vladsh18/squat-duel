@@ -3,6 +3,8 @@ Copyright 2026 The Squat Duel authors
 
 Our own code, drawings and texts are under the MIT License, see LICENSE.
 
+The voice in the folder "voice" is computer-made, with ChatGPT.
+
 The folder "vendor" holds work by others. The MIT License above does not cover it:
 each part keeps its own license there. All of them allow use, changes and sharing.
 vendor/README.md lists every file with its version, source and checksum.

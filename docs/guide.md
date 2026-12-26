@@ -101,6 +101,6 @@ Ask people before you save them, and ask a parent before you save a child.
 
 **It mixed us up.** Stay in your own half. If you swap sides, the game can too.
 
-**The voice is silent, or sounds robotic.** The game uses the voices on your computer. You can add better ones in the system settings.
+**The voice is silent, or sounds robotic.** English comes with its own voice. For Hebrew and for players' names the game uses the voices on your computer. You can add better ones in the system settings.
 
 **The count is still wrong.** Click "Save log" after the game and [open an issue](../../../issues) with the file. It has your movements and the game's decisions, but no pictures, sound, faces or names.
