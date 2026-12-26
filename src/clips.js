@@ -1,6 +1,5 @@
-// The game's voice is recorded: every fixed line, the colors, the numbers and common first names.
-// Here a sentence is put together from those recordings. Whatever nobody recorded, such as an
-// unusual name, is left for the computer's own voice.
+// The game's voice is recorded: every fixed line, the colors and the numbers. Here a sentence is
+// put together from those recordings. A player's name is left for the computer's own voice.
 
 export const SENTENCE = 260;                                      // ms of silence after a sentence
 const PAUSES = [[/[.!?:]/, SENTENCE], [/[,;]/, 90]], JOINED = 0;  // and after other pieces

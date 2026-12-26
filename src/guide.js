@@ -1,7 +1,7 @@
 // Speaks to the players, who stand too far away to read the screen.
-// The lines are recorded (see clips.js). The computer's own voice says what is not, such as an
-// unusual name. Only voices installed on this computer are used: some browsers also offer online
-// voices, which would send the text to a server.
+// The lines are recorded (see clips.js). The computer's own voice says the players' names. Only
+// voices installed on this computer are used: some browsers also offer online voices, which would
+// send the text to a server.
 
 import { COLORS } from './words.js';
 import { SENTENCE } from './clips.js';
@@ -43,8 +43,8 @@ const longest = text => 2500 + text.length * 120;
 // about what just happened, and silent when there is nothing to say. No hype, no jokes
 // about bodies, and nothing at the loser's expense.
 // A list means versions that take turns, so ten rounds do not sound like a recording.
-// Every name stands on its own, never joined to another word (Hebrew: לדנה, ודנה; English: Dana's), so that one
-// recording of it fits everywhere.
+// Every name stands on its own, never joined to another word (Hebrew: לדנה, ודנה; English: Dana's), so that
+// recordings fit around it.
 // Hebrew: plural for both players. For one player, wording that fits anyone also out loud:
 // "שלך" and "אותך" look the same for everybody, but the voice has to choose.
 // tests/guide.test.js checks that lines name the commands they ask for, and contain no others.
