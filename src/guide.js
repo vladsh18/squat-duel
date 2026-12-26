@@ -1,8 +1,10 @@
 // Speaks to the players, who stand too far away to read the screen.
-// Only voices installed on this computer are used: some browsers also offer
-// online voices, which would send the text to a server.
+// The lines are recorded (see clips.js). The computer's own voice says what is not, such as an
+// unusual name. Only voices installed on this computer are used: some browsers also offer online
+// voices, which would send the text to a server.
 
 import { COLORS } from './words.js';
+import { SENTENCE } from './clips.js';
 
 // level: 0 nice to know, 1 correction, 2 needs action now, 3 the match itself.
 export const LEVEL = {
@@ -41,6 +43,8 @@ const longest = text => 2500 + text.length * 120;
 // about what just happened, and silent when there is nothing to say. No hype, no jokes
 // about bodies, and nothing at the loser's expense.
 // A list means versions that take turns, so ten rounds do not sound like a recording.
+// Every name stands on its own, never joined to another word (Hebrew: לדנה, ודנה; English: Dana's), so that one
+// recording of it fits everywhere.
 // Hebrew: plural for both players. For one player, wording that fits anyone also out loud:
 // "שלך" and "אותך" look the same for everybody, but the voice has to choose.
 // tests/guide.test.js checks that lines name the commands they ask for, and contain no others.
@@ -66,8 +70,8 @@ export const LINES = {
     right:    v => `${v.name}, a step right.`,
     lost:     v => `${v.name}, I can't see you.`,
     first:    v => `${v.name}, just like that.`,
-    streak:   v => [`${v.name}, ${v.n}.`, `${v.n} for ${v.name}.`, `That's ${v.n}, ${v.name}.`],
-    lead:     v => [`${v.name}'s ahead.`, `${v.name} takes the lead.`, `Now ${v.name}'s in front.`],
+    streak:   v => [`${v.name}, ${v.n}.`, `That's ${v.n}, ${v.name}.`],
+    lead:     v => [`${v.name} is ahead.`, `${v.name} takes the lead.`, `Now ${v.name} is in front.`],
     caught:   v => `${v.name} caught up. All even.`,
     half:     v => v.apart === 0 ? 'Halfway, all even.' : 'Halfway.',
     ten:      v => v.apart === 0 ? 'Ten seconds, all even.' : v.apart === 1 ? 'Ten seconds, one squat apart.' : 'Ten seconds.',
@@ -85,7 +89,7 @@ export const LINES = {
     language: () => 'Hi there.',
     whichColor: v => `${v.who ? 'Right' : 'Left'} side, which color?`,
     colorIs:  v => `${v.color} it is.`,
-    taken:    v => `${v.color}'s taken. Pick a different one.`,
+    taken:    v => `${v.color} is taken. Pick a different one.`,
     whoPlays: v => `Who's playing ${v.color}? Say your name, or say just play.`,
     whoAgain: () => "Who is it, then?",
     guessName: v => `Is that you, ${v.heard}?`,
@@ -131,7 +135,7 @@ export const LINES = {
     right:    v => `${v.name}, צעד ימינה.`,
     lost:     v => `${v.name} מחוץ לתמונה.`,
     first:    v => `${v.name}, בדיוק ככה.`,
-    streak:   v => [`${v.name}, ${v.n}.`, `${v.n} ל${v.name}.`, `כבר ${v.n} ל${v.name}.`],
+    streak:   v => [`${v.name}, ${v.n}.`, `${v.name}, כבר ${v.n}.`],
     lead:     v => [`${v.name} בהובלה.`, `עכשיו ${v.name} בהובלה.`],
     caught:   () => 'הפער נסגר!',
     half:     v => v.apart === 0 ? 'עברנו חצי, ויש שוויון.' : 'עברנו חצי.',
@@ -151,13 +155,13 @@ export const LINES = {
     whichColor: v => `צד ${v.who ? 'ימין' : 'שמאל'}, איזה צבע?`,
     colorIs:  v => `${v.color}, יופי.`,
     taken:    v => `${v.color} כבר תפוס. אפשר לבחור משהו אחר.`,
-    whoPlays: v => `מי משחק ב${v.color}? תגידו את השם, או תגידו בלי שם.`,
+    whoPlays: v => `מי משחק ב${v.color}? אומרים את השם, או בלי שם.`,
     whoAgain: () => 'אז מי זה?',
     guessName: v => `זה ${v.heard}?`,
-    askName:  () => 'איזה כיף, ומה השם?',
+    askName:  () => 'יופי, ומה השם?',
     hello:    v => `היי ${v.heard}.`,
     justPlay: () => 'סבבה, משחקים ככה.',
-    whoseName: () => 'של מי השם שמחליפים?',
+    whoseName: () => 'איזה שם מחליפים?',
     newName:  v => `ומה השם החדש של ${v.heard}?`,
     renamed:  v => `סידרתי. מעכשיו ${v.heard}.`,
     checkName: v => `${v.heard}, נכון?`,
@@ -171,9 +175,9 @@ export const LINES = {
     photoPick:  v => v.n > 1 ? `יפה. איזו הכי טובה? תגידו ${v.n > 2 ? 'אחת, שתיים או שלוש' : 'אחת או שתיים'}.` : 'יפה. שומרים? תגידו כן, או שוב.',
     photoSaved: () => 'יצא יפה. שמרתי.',
     photoKept:  () => 'בסדר, נשאר כמו שהיה.',
-    win:      v => v.a - v.b === 1 ? [`היה צמוד! ניצחון ל${v.name}, ${v.a} מול ${v.b}.`, `איזה צמוד! ניצחון ל${v.name}, ${v.a} מול ${v.b}.`]
-      : v.behind >= 3 ? `איזה מהפך! ניצחון ל${v.name}, ${v.a} מול ${v.b}.`
-      : [`זהו! ניצחון ל${v.name}, ${v.a} מול ${v.b}.`, `נגמר! ניצחון ל${v.name}, ${v.a} מול ${v.b}.`, `וזהו! ${v.a} מול ${v.b}, ניצחון ל${v.name}.`],
+    win:      v => v.a - v.b === 1 ? [`היה צמוד! ${v.name} במקום הראשון, ${v.a} מול ${v.b}.`, `איזה צמוד! ${v.name} במקום הראשון, ${v.a} מול ${v.b}.`]
+      : v.behind >= 3 ? `איזה מהפך! ${v.name} במקום הראשון, ${v.a} מול ${v.b}.`
+      : [`זהו! ${v.name} במקום הראשון, ${v.a} מול ${v.b}.`, `נגמר! ${v.name} במקום הראשון, ${v.a} מול ${v.b}.`, `וזהו! ${v.a} מול ${v.b}, ${v.name} במקום הראשון.`],
     draw:     v => v.a ? `זהו! תיקו, ${v.a} לכל אחד.` : 'זהו. תיקו.',
   },
 };
@@ -195,9 +199,9 @@ export function pickVoice(voices, lang){
 export class Guide {
   constructor({ synth = globalThis.speechSynthesis,
                 makeUtterance = text => new SpeechSynthesisUtterance(text),
-                clock = () => performance.now(), random = Math.random, onSay = () => {},
+                clock = () => performance.now(), random = Math.random, onSay = () => {}, recorded = null,
                 later = (run, ms) => setTimeout(run, ms) } = {}){
-    Object.assign(this, { synth, makeUtterance, clock, random, onSay, later });
+    Object.assign(this, { synth, makeUtterance, clock, random, onSay, recorded, later });
     this.turns = new Map();                                        // which version of a line comes next
     this.lang = 'off'; this.heard = new Map(); this.moved = new Map();
     this.current = this.next = null;                               // being said, and waiting for it to end
@@ -221,7 +225,8 @@ export class Guide {
     this.turns.set(key, turn + 1);
     return text[turn % text.length];
   }
-  has(lang){ return !!this.synth && !!pickVoice(this.synth.getVoices(), lang); }
+  has(lang){ return !!this.recorded?.has(lang) || !!this.#voice(lang); }
+  #voice(lang){ return this.synth ? pickVoice(this.synth.getVoices(), lang) : null; }
   set(lang){ this.lang = lang; this.hush(); this.#stop(); }
 
   // Nothing that was said or waiting matters any more.
@@ -236,16 +241,16 @@ export class Guide {
 
   // Says the line, now or right after the one being said. Returns false if it was not worth it.
   say(key, vars = {}){
-    if (this.lang === 'off' || !this.synth) return false;
+    if (this.lang === 'off') return false;
     const now = this.clock(), level = LEVEL[key], id = `${key}/${vars.who ?? ''}`, urgent = URGENT.has(key);
     if (now - (this.heard.get(id) ?? -Infinity) < (LONG_GAP[key] ?? GAP[level])) return false;
     if (MOVES.has(key) && now - (this.moved.get(vars.who) ?? -Infinity) < MOVE_MS) return false;
     this.#release();
-    const waits = this.next || !this.#rested(key), voice = pickVoice(this.synth.getVoices(), this.lang);
-    if (!voice || !urgent && waits && (level < 3 || this.next && URGENT.has(this.next.key))) return false;
+    const waits = this.next || !this.#rested(key), voice = this.#voice(this.lang);
+    if (!voice && !this.recorded?.has(this.lang) || !urgent && waits && (level < 3 || this.next && URGENT.has(this.next.key))) return false;
 
     const name = vars.who === undefined ? '' : this.nameOf(vars.who);
-    const names = `${this.nameOf(0)} ${this.lang === 'he' ? 'ו' : 'and '}${this.nameOf(1)}`;
+    const names = `${this.nameOf(0)}, ${this.nameOf(1)}`;
     const make = LINES[this.lang][key]({ ...vars, name, names });
     if (level < 3 && now + lasts([make].flat()[0]) > this.due) return false;
     this.forget();
@@ -258,22 +263,36 @@ export class Guide {
     return true;
   }
   #speak({ key, voice, text }){
-    const u = this.makeUtterance(text);
+    const list = this.recorded?.has(this.lang) ? this.recorded.pieces(text, this.lang) : [{ live: text, pause: 0 }];
+    const mine = this.current = { at: this.clock(), text, stop: () => {} };
+    const step = i => {
+      if (mine.over || this.current !== mine) return;
+      if (i === list.length) return this.#finish(mine);
+      if (i && (mine.cut || mine.enough && list[i - 1].pause >= SENTENCE)) return this.#stop();
+      const { clip, live, pause } = list[i]; let done = false;
+      const next = () => { if (done) return; done = true; mine.stop = () => {}; if (pause) this.later(() => step(i + 1), pause); else step(i + 1); };
+      if (clip !== undefined) mine.stop = this.recorded.play(clip, next) ?? mine.stop;
+      else if (voice) this.#live(mine, key, voice, live, next); else next();
+    };
+    this.onSay(key, text);
+    step(0);
+  }
+  #live(mine, key, voice, text, next){
+    const u = mine.u = this.makeUtterance(text);                   // keeping u stops it being cleaned up mid-word
     u.voice = voice; u.lang = voice.lang; u.rate = speedOf(key);
-    const mine = this.current = { at: this.clock(), u, text };             // keeping u stops it being cleaned up mid-word
-    u.onend = u.onerror = () => this.#finish(mine);
+    u.onend = u.onerror = next;
     u.onboundary = e => {                                        // the next word starts here
       if (this.current === mine && (mine.cut || mine.enough && /[.!?:]\s*$/.test(text.slice(0, e.charIndex)))) this.#stop();
     };
+    mine.stop = () => this.synth.cancel();
     this.synth.speak(u);
-    this.onSay(key, text);
   }
   #finish(line, at = this.clock()){
     if (!line || this.current !== line) return;
     this.current = null; this.quietAt = at;
     this.#release(); this.#check();
   }
-  #stop(){ const line = this.current; this.synth?.cancel(); this.#finish(line); }
+  #stop(){ const line = this.current; if (!line) return; line.over = true; line.stop(); this.#finish(line); }
   #cut(){
     const line = this.current;
     if (!line || line.cut) return;

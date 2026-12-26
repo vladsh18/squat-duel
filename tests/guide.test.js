@@ -2,15 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Guide, LINES, LEVEL, pickVoice } from '../src/guide.js';
 import { PHRASES } from '../src/commands.js';
+import { pieces } from '../src/clips.js';
 
 const voice = (name, lang, localService = true) => ({ name, lang, localService });
 const MAC = [voice('Albert', 'en-US'), voice('Samantha', 'en-US'), voice('Carmit', 'he-IL'),
              voice('Google US English', 'en-US', false)];
 
-function setup(lang = 'en', voices = MAC){
+function setup(lang = 'en', voices = MAC, recorded = null){
   let now = 10000; const said = [], timers = new Set();
   const synth = { getVoices: () => voices, speak: u => said.push(u), cancel(){ const u = said.at(-1); if (u && !u.over){ u.over = u.cut = true; u.onend?.(); } } };
-  const guide = new Guide({ synth, makeUtterance: text => ({ text }), clock: () => now, random: () => 0,
+  const guide = new Guide({ synth, makeUtterance: text => ({ text }), clock: () => now, random: () => 0, recorded,
     later: (run, ms) => timers.add({ run, at: now + ms }) });
   guide.set(lang);
   const wait = ms => {                                             // the timers go off in order while time passes
@@ -263,4 +264,41 @@ test('after "I can\'t see you", only the news that the clock stopped is new', ()
   for (const [lang, name] of [['en', 'NAME'], ['he', 'NAME']]){
     assert.ok(LINES[lang].away({ name }).includes(name)); assert.ok(!LINES[lang].away({ name, told: true }).includes(name));
   }
+});
+
+// Recordings: this one "plays" until the test says it is over.
+function recorded(...lines){
+  const have = new Map(lines.map(text => [pieces.key(text), text])), played = []; let over = null;
+  return { has: () => true, pieces: text => pieces(text, have), played, end: () => over(),
+    play(clip, done){ played.push(clip); over = done; return () => played.push('stopped'); } };
+}
+test('a line is played from recordings, one piece after the other', () => {
+  const r = recorded('Blue', 'lower', 'a bit lower'), t = setup('en', MAC, r);
+  t.guide.say('low', { who: 0 }); assert.deepEqual(r.played, ['Blue']);
+  r.end(); t.wait(150); assert.deepEqual(r.played, ['Blue', 'lower']); assert.ok(t.guide.talking);
+  r.end(); t.wait(400); assert.ok(!t.guide.talking); assert.equal(t.said.length, 0);
+});
+test('only a name nobody recorded is spoken live, in between', () => {
+  const r = recorded('Hi', 'Dana'), t = setup('en', MAC, r);
+  t.guide.say('hello', { heard: 'Zebulon' }); r.end(); t.wait(100);
+  assert.deepEqual(r.played, ['Hi']); assert.deepEqual(t.texts(), ['Zebulon']);
+  t.finish(); t.wait(400); assert.ok(!t.guide.talking);
+});
+test('recordings also work on a computer without a voice, which then leaves out what it cannot say', () => {
+  const r = recorded('Hi'), t = setup('en', [], r);
+  assert.ok(t.guide.has('en')); assert.equal(t.guide.say('hello', { heard: 'Zebulon' }), true);
+  r.end(); t.wait(400); assert.ok(!t.guide.talking);
+});
+test('an urgent line stops the recording, and the rest of the old line never comes', () => {
+  const r = recorded('Blue', 'lower', 'a bit lower', 'Go'), t = setup('en', MAC, r);
+  t.guide.say('low', { who: 0 }); t.guide.say('go'); t.wait(300);
+  assert.deepEqual(r.played, ['Blue', 'stopped', 'Go']); r.end(); t.wait(1000); assert.equal(r.played.length, 3);
+});
+test('with recordings too, a line somebody already followed ends with its sentence', () => {
+  const r = recorded("Who's playing blue", 'Say your name, or say just play'), t = setup('en', MAC, r);
+  t.guide.say('whoPlays', { color: 'blue' }); t.guide.enough(); r.end(); t.wait(2000);
+  assert.deepEqual(r.played, ["Who's playing blue"]); assert.ok(!t.guide.talking);
+});
+test('a name is never joined to another word, so one recording of it fits every line', () => {
+  each((text, key, lang) => { if (key !== 'whoPlays') assert.doesNotMatch(text, /[א-ת'](NAMES?|HEARD|COLOR)|(NAMES?|HEARD|COLOR)['א-ת]/, `${lang} ${key}: ${text}`); });
 });
