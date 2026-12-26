@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PHOTO, best, usable, weigh, turned, crop } from '../src/photo.js';
+import { PHOTO, best, usable, collect, enough, weigh, turned, crop } from '../src/photo.js';
 import { everyFace, strongestFace } from '../src/faces.js';
 
 const look = (at, more = {}) => ({ at, high: 150, whole: true, light: 120, uneven: .1, edges: 10, blink: .1, smile: 0, frown: .1, open: 0, turn: 5, ...more });
@@ -28,6 +28,39 @@ test('the choices are different moments, and at most three', () => {
   const picks = best(Array.from({ length: 20 }, (_, i) => look(i * 400, { smile: i / 20 })));
   assert.equal(picks.length, PHOTO.picks);
   for (const a of picks) for (const b of picks) assert.ok(a === b || Math.abs(a.at - b.at) >= PHOTO.apart);
+});
+const EVERY = PHOTO.every, all = looks => looks.reduce(collect, []);
+const stream = (ms, more = () => ({})) => all(Array.from({ length: Math.floor(ms / EVERY) + 1 }, (_, i) => look(i * EVERY, more(i * EVERY))));
+test('collecting starts with the first look worth keeping', () => {
+  assert.deepEqual(all([look(0, { high: 60 }), look(150, { whole: false }), look(300, { blink: .9 })]), []);
+  assert.equal(enough([], 60000), false, 'nobody close yet');
+  assert.equal(all([look(0, { high: 60 }), look(150), look(300)])[0].at, 150);
+});
+test('someone still walking up starts the pictures over, so the photo is from close by', () => {
+  const looks = all([look(0, { high: 100 }), look(150, { high: 125 }), look(300, { high: 160 }), look(450, { high: 165 })]);
+  assert.deepEqual(looks.map(l => l.high), [160, 165]);
+});
+test('swaying back and forth cannot keep it going', () => {
+  const looks = all(Array.from({ length: 60 }, (_, i) => look(i * EVERY, { high: 100 * 1.1 ** i })));
+  assert.ok(looks[0].at <= PHOTO.walk, 'the last start is within the time to walk up');
+  assert.ok(enough(looks.filter(l => l.at <= PHOTO.walk + PHOTO.most), PHOTO.walk + PHOTO.most));
+});
+test('three good smiles are enough', () => {
+  const smiling = stream(1500, () => ({ smile: .8 })), done = smiling.findIndex((l, i) => enough(smiling.slice(0, i + 1), l.at));
+  assert.ok(done > 0 && smiling[done].at <= 1350, 'well before the limit');
+  assert.equal(best(smiling.slice(0, done + 1)).length, PHOTO.picks);
+});
+test('it waits for a smile, a sharp picture and open eyes, but never past the limit', () => {
+  for (const more of [{ smile: .1 }, { smile: .8, turn: 40 }, { smile: .8, light: 20 }]){
+    const looks = stream(PHOTO.most - EVERY, () => more);
+    assert.equal(enough(looks, looks.at(-1).at), false);
+    assert.equal(enough(looks, PHOTO.most), true);
+  }
+  const late = stream(1500, at => ({ smile: at < 1400 ? 0 : .9 }));       // the smile has only begun: give it a moment
+  assert.equal(enough(late, 1500), false);
+});
+test('at the limit there are three to choose from, wherever the nicest ones were', () => {
+  for (const nicest of [600, 900, 1200, 1500, 1800, 2100]) assert.equal(best(stream(PHOTO.most, at => ({ smile: 1 - Math.abs(at - nicest) / 9000 }))).length, PHOTO.picks, nicest);
 });
 test('light, shadow and sharpness are read from the pixels', () => {
   const flat = weigh(grey(32, () => 100), 32), half = weigh(grey(32, x => x < 16 ? 30 : 200), 32), fine = weigh(grey(32, (x, y) => (x + y) % 2 ? 60 : 140), 32);
