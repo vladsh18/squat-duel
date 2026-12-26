@@ -6,7 +6,8 @@ const CUT = { quietest: 0.006, over: 3, begin: 3, before: 15, pause: 12, silence
 // While the game plays music, only the sound above 1.5 kHz decides whether someone speaks: words are strong
 // there and the music, on purpose, is not. Measured with src/music.js: 15 dB more music before words get lost.
 // Those sounds come late in a word like "pause", so more of what came before is kept, without the bass and drums.
-const MUSIC = { above: 1500, quietest: 0.002, over: 2.5, up: 0.02, down: 0.05, before: 30, bass: 250 };
+// It goes on for a second after the music: a wireless speaker is late, and a room rings. A paused game took that for "let's go".
+const MUSIC = { above: 1500, quietest: 0.002, over: 2.5, up: 0.02, down: 0.05, before: 30, bass: 250, after: 50 };
 
 // keeps only what is higher than `hz`
 class Above {
@@ -24,12 +25,13 @@ class Above {
 const steep = hz => [new Above(hz, .541), new Above(hz, 1.307)];
 
 export class Cutter {
-  constructor(cut = CUT){ this.cut = cut; this.floor = 0.004; this.highFloor = 0.001; this.high = steep(MUSIC.above); this.bass = steep(MUSIC.bass); this.drop(); }
+  constructor(cut = CUT){ this.cut = cut; this.floor = 0.004; this.highFloor = 0.001; this.high = steep(MUSIC.above); this.bass = steep(MUSIC.bass); this.near = 0; this.drop(); }
   drop(){ this.steps = []; this.voiced = 0; this.quiet = 0; this.run = 0; this.talking = false; }
   // Takes 20 ms of sound, and whether the game plays music. Returns { early: sound } at a short pause, so that recognizing can start,
   // then { whole: sound } when it stays quiet, or { whole: null } when they go on; otherwise null.
   add(step, music = false){
     const C = this.cut;
+    this.near = music ? MUSIC.after : Math.max(0, this.near - 1); music = this.near > 0;
     let sum = 0, high = 0;
     for (const v of step){ sum += v * v; const h = this.high[1].pass(this.high[0].pass(v)); high += h * h; }
     const all = Math.sqrt(sum / step.length), above = Math.sqrt(high / step.length), level = music ? above : all;

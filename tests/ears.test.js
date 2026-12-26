@@ -64,3 +64,11 @@ test('music with a beat does not pass for a person, and words over it are heard'
   assert.equal(hear(new Cutter(), true, []).talking, 0);
   assert.equal(hear(new Cutter(), true, [300, 600, 900, 1200]).pieces, 4);
 });
+test('the end of the music, still in the room for a moment, does not pass for a person either', () => {
+  const cutter = new Cutter(); let talked = false;
+  for (let s = 0; s < 600; s++){
+    const left = s < 510 ? 1 : Math.exp(-(s - 510) / 12);                          // a wireless speaker is 200 ms late, then it fades
+    cutter.add(Float32Array.from({ length: 320 }, (_, k) => 4 * left * beat(s % 25 * 320 + k)), s < 500); talked ||= cutter.talking;
+  }
+  assert.ok(!talked);
+});
