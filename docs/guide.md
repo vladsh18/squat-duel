@@ -72,6 +72,7 @@ The screen always shows what works right now. You can also click it.
 | Leaderboard | שיאים | |
 | Last games | משחקים אחרונים | |
 | 30, 60 or 90 seconds | שלושים, שישים או תשעים שניות | |
+| Music on, Quiet music, No music (before a round or in a pause) | מוזיקה, מוזיקה חלשה, בלי מוזיקה | |
 | English / Hebrew | אנגלית / עברית | |
 
 <picture>
@@ -81,7 +82,7 @@ The screen always shows what works right now. You can also click it.
 
 Speak when the game is quiet. Hold an arm sign for a second or so, until the circle fills up.
 
-On the keyboard, `Space` starts and pauses, `Esc` goes back and `M` turns off the sound.
+On the keyboard, `Space` starts and pauses, `Esc` goes back and `M` turns off the sound. `U` changes the music: normal, off, low. The music gets quieter when the game talks.
 
 "Exit" in the corner turns off the camera and the microphone.
 
@@ -97,7 +98,7 @@ Ask people before you save them, and ask a parent before you save a child.
 
 **It doesn't count my squats.** Check that the camera sees you from head to feet and that there is enough light. Loose clothes and other people in the background can confuse it.
 
-**It doesn't understand me.** Wait until the game stops talking. Music and noise make it harder, so use your arms instead.
+**It doesn't understand me.** Wait until the game stops talking. Noise makes it harder. With loud speakers, set the music to low. Your arms always work.
 
 **It mixed us up.** Stay in your own half. If you swap sides, the game can too.
 

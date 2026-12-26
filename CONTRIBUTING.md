@@ -37,6 +37,7 @@ You can try another depth limit on the same recording by adding `depth=0.7`. The
 | `src/words.js`, `src/guide.js` | Everything the game shows and says |
 | `src/coach.js` | What to say while people get into place |
 | `src/clips.js`, `voice` | The recorded English voice. Lines without a recording use the computer's own voice, so you can change a text freely |
+| `src/sound.js`, `src/music.js` | The beeps and the music, both made on the spot |
 | `src/roster.js`, `src/faces.js`, `src/booth.js` | Players, faces and photos |
 | `src/games.js`, `src/debug-log.js` | Last games and logs |
 | `src/store.js` | Saving in the browser |
