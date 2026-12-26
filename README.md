@@ -50,18 +50,10 @@ This is an early version. If something doesn't work, [open an issue](../../issue
 
 It's a web page that runs in Chrome. The start file opens it straight from your computer, with no online service behind it and nothing to compile.
 
-```mermaid
-flowchart LR
-  camera([Camera]) --> body[Body tracking]
-  camera --> faces[Face recognition]
-  mic([Microphone]) --> speech[Speech recognition]
-  body --> judge[Squat judge]
-  judge --> game[The game]
-  faces --> game
-  speech --> game
-  game --> screen([Screen and voice])
-  game --> saved[(Saved in your browser)]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/built-dark.svg">
+  <img src="docs/pictures/built-light.svg" alt="The camera feeds body tracking and face recognition, the microphone feeds speech recognition. The game puts them together, shows and says the result, and saves the scores in your browser" width="720">
+</picture>
 
 | Part | Made with |
 |:--|:--|

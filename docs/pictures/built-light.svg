@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="300" viewBox="0 0 800 300" font-family="Helvetica Neue, Arial, sans-serif" font-size="19" text-anchor="middle">
+<title>How the parts of the game connect</title>
+<defs><marker id="tip" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#8a939b"/></marker></defs>
+<rect x="0" y="58" width="130" height="64" rx="10" fill="#eef1f6"/><text x="65" y="97" fill="#252b31" font-weight="500">Camera</text>
+<rect x="0" y="218" width="130" height="64" rx="10" fill="#eef1f6"/><text x="65" y="257" fill="#252b31" font-weight="500">Microphone</text>
+<rect x="190" y="18" width="200" height="64" rx="10" fill="#eef1f6"/><text x="290" y="47" fill="#252b31" font-weight="500">Body tracking</text><text x="290" y="68" font-size="15" fill="#5b646c">MediaPipe</text>
+<rect x="190" y="98" width="200" height="64" rx="10" fill="#eef1f6"/><text x="290" y="127" fill="#252b31" font-weight="500">Face recognition</text><text x="290" y="148" font-size="15" fill="#5b646c">YuNet, SFace</text>
+<rect x="190" y="218" width="200" height="64" rx="10" fill="#eef1f6"/><text x="290" y="247" fill="#252b31" font-weight="500">Speech recognition</text><text x="290" y="268" font-size="15" fill="#5b646c">Whisper</text>
+<rect x="450" y="18" width="130" height="64" rx="10" fill="#eef1f6"/><text x="515" y="57" fill="#252b31" font-weight="500">Squat judge</text>
+<rect x="450" y="138" width="130" height="64" rx="10" fill="#164adb"/><text x="515" y="167" fill="#ffffff" font-weight="500">The game</text><text x="515" y="188" font-size="15" fill="#ffffff">JavaScript</text>
+<rect x="640" y="58" width="160" height="64" rx="10" fill="#eef1f6"/><text x="720" y="97" fill="#252b31" font-weight="500">Screen, voice</text>
+<rect x="640" y="218" width="160" height="64" rx="10" fill="#eef1f6"/><text x="720" y="247" fill="#252b31" font-weight="500">Saved scores</text><text x="720" y="268" font-size="15" fill="#5b646c">in your browser</text>
+<path d="M130 90H150Q160 90 160 80V60Q160 50 170 50H183" fill="none" stroke="#8a939b" stroke-width="2.5" marker-end="url(#tip)"/>
+<path d="M130 90H150Q160 90 160 100V120Q160 130 170 130H183" fill="none" stroke="#8a939b" stroke-width="2.5" marker-end="url(#tip)"/>
+<path d="M130 250H183" fill="none" stroke="#8a939b" stroke-width="2.5" marker-end="url(#tip)"/>
+<path d="M390 50H443" fill="none" stroke="#8a939b" stroke-width="2.5" marker-end="url(#tip)"/>
+<path d="M515 82V131" fill="none" stroke="#8a939b" stroke-width="2.5" marker-end="url(#tip)"/>
+<path d="M390 130H410Q420 130 420 140V150Q420 160 430 160H443" fill="none" stroke="#8a939b" stroke-width="2.5" marker-end="url(#tip)"/>
+<path d="M390 250H410Q420 250 420 240V190Q420 180 430 180H443" fill="none" stroke="#8a939b" stroke-width="2.5" marker-end="url(#tip)"/>
+<path d="M580 170H600Q610 170 610 160V100Q610 90 620 90H633" fill="none" stroke="#8a939b" stroke-width="2.5" marker-end="url(#tip)"/>
+<path d="M580 170H600Q610 170 610 180V240Q610 250 620 250H633" fill="none" stroke="#8a939b" stroke-width="2.5" marker-end="url(#tip)"/>
+</svg>
