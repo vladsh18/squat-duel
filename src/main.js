@@ -288,7 +288,7 @@ function judge(p, now){
   sound.play('squat', p.squats);
   if (roundSecs - played < 6.5) return;                     // the last seconds are counted out loud
   const who = p.seat, missed = MISSES.some(k => p.misses[k]);
-  if (result.deep && now - p.deepAt > 10000){ p.deepAt = now; return void guide.say('deep', { who }); }   // it counted, so not every time
+  if (result.deep && now - p.deepAt > 10000 && guide.say('deep', { who })){ p.deepAt = now; return; }      // it counted, so not every time
   if (p.squats === rival && p.behind >= 3) guide.say('caught', { who });
   else if (p.squats % 5 === 0) guide.say('streak', { who, n: p.squats });
   else if (passing && p.squats > 2) guide.say('lead', { who });
