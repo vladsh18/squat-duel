@@ -886,7 +886,7 @@ function setVoice(choice){
   voice = ['en', 'he'].includes(choice) ? choice : 'off';
   guide.set(sound.on ? voice : 'off'); setting.write('voice', voice);
   if (voice === 'off') closeEars();
-  else if ((tracker || opening) && !mic && listening !== 'loading') pickUp().then(openEars);
+  else if ((tracker || opening && !left) && !mic && listening !== 'loading') pickUp().then(openEars);
   if (phase !== 'START') paintLanguage();
   paintVoice(); paintListening(); paintSwatches();
   paintAsk(); paintShoot();
@@ -1167,7 +1167,7 @@ function saveFile(text, at){
 
 /* --------------------------------- start --------------------------------- */
 // The models load as soon as the page is up, so they are ready when someone clicks.
-let tracking = null, opening = false, ticking = false;
+let tracking = null, opening = false, left = false, ticking = false;
 function wakeModels(){
   tracking ??= loadTracker();
   tracking.catch(() => { tracking = null; });                // the click tries again and tells the player
@@ -1178,16 +1178,19 @@ function wakeModels(){
 }
 async function open(){
   if (tracker) return newDuel();
+  if (opening) return;
   const button = $('turnOn'), say = key => { loadingKey = key; paintLanguage(); };
-  button.disabled = opening = true; problemKey = '';
+  button.disabled = opening = true; left = false; problemKey = '';
+  const stay = () => { if (left) throw new Error('left while starting'); };   // whatever was turned on meanwhile goes off below
   sound.wake();                                             // needs this click
   try {
     say('waiting');
-    const camera = await openCamera(video);
+    const camera = await openCamera(video); stay();
     if (voice !== 'off' && !mic) await pickUp();
+    stay();
     say('starting');
     wakeModels();
-    const loaded = await tracking;
+    const loaded = await tracking; stay();
     tracker = loaded.tracker;
     log.info = { browser: navigator.userAgent, camera: `${video.videoWidth}x${video.videoHeight}`, cameraFps: camera.frameRate,
       window: `${innerWidth}x${innerHeight}`, ...loaded.about };
@@ -1196,8 +1199,10 @@ async function open(){
     newDuel();
     if (!ticking){ ticking = true; awaitPicture(); requestAnimationFrame(now => { lastFrame = now; tick(now); }); }
   } catch (problem){
-    console.error(problem); note('error', { message: `start: ${problem.name} ${problem.message}` });
-    problemKey = ({ NotAllowedError:'blocked', NotFoundError:'missing', OverconstrainedError:'missing',
+    hangUp(video.srcObject); tracker = null; video.srcObject = null; closeEars();
+    if (!left) console.error(problem);
+    note('error', { message: `start: ${problem.name} ${problem.message}` });
+    problemKey = left ? '' : ({ NotAllowedError:'blocked', NotFoundError:'missing', OverconstrainedError:'missing',
       NotReadableError:'used' })[problem.name] ?? 'error';
   }
   button.disabled = opening = false; say('');
@@ -1205,7 +1210,7 @@ async function open(){
 // Unplugged, or taken away in the browser's settings: back to the first screen, where it can be turned on again.
 function cameraLost(){ note('error', { message: 'camera: gone' }); cameraOff('missing'); }
 function cameraOff(problem = ''){
-  video.srcObject?.getTracks().forEach(track => track.stop());
+  hangUp(video.srcObject); closeEars();
   tracker = null; video.srcObject = null; problemKey = problem;
   goHome(); paintLanguage(); paintListening();
 }
@@ -1218,7 +1223,9 @@ function leave(){
     paintLeave(); setTimeout(paintLeave, 4100); return;
   }
   sureAt = -Infinity;
-  if (tracker){ note('left', { phase }); cameraOff(); closeEars(); paintLeave(); return; }
+  if (tracker || opening || video.srcObject || mic){
+    left = true; note('left', { phase }); cameraOff(); paintLeave(); return;
+  }
   window.close();                                            // browsers may refuse this, then say so
   setTimeout(() => { problemKey = 'closeTab'; paintLanguage(); }, 300);
 }
