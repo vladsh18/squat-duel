@@ -1,0 +1,9 @@
+name: Idea
+description: Something that would make the game better
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like, and when would you use it?
+    validations:
+      required: true

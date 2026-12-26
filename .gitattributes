@@ -1,0 +1,10 @@
+* text=auto
+*.command text eol=lf
+*.pl text eol=lf
+*.bat text eol=crlf
+*.onnx binary
+*.task binary
+*.wasm binary
+# byte for byte, see vendor/SHA256SUMS
+vendor/** -text linguist-vendored
+docs/** linguist-documentation

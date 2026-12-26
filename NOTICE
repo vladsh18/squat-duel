@@ -1,0 +1,21 @@
+Squat Duel
+Copyright 2026 The Squat Duel authors
+
+Our own code, drawings and texts are under the MIT License, see LICENSE.
+
+The folder "vendor" holds work by others. The MIT License above does not cover it:
+each part keeps its own license there. All of them allow use, changes and sharing.
+vendor/README.md lists every file with its version, source and checksum.
+
+The Whisper and SFace files were changed: tools/shrink-models.py made them
+smaller and quicker from the published originals. The rest is unchanged.
+
+  mediapipe    MediaPipe Tasks Vision, with the Pose Landmarker and Face
+               Landmarker models, Google. Apache-2.0
+  onnxruntime  ONNX Runtime Web, Microsoft. MIT
+               Parts by others inside it:
+               https://github.com/microsoft/onnxruntime/blob/main/ThirdPartyNotices.txt
+  whisper      Whisper base speech model, OpenAI. MIT
+               Converted to ONNX by onnx-community. Apache-2.0. Changed, see above
+  faces        YuNet face detection, Shiqi Yu. MIT
+               SFace face recognition, from OpenCV Zoo. Apache-2.0. Changed, see above

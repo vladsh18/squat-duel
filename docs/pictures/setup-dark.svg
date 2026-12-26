@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="420" viewBox="0 0 800 420" fill="#ebeff3" stroke-width="3" font-family="Helvetica Neue, Arial, sans-serif" font-size="30" font-weight="500" text-anchor="middle">
+<title>Stand side by side about 3 m from the webcam</title>
+<defs>
+  <g id="player">
+    <path d="M-69 12 Q-72 -11 -54 -15 Q0 -25 54 -15 Q72 -11 69 12 L62 39 Q56 49 49 42 L49 30 Q0 43 -49 30 L-49 42 Q-56 49 -62 39Z" fill="#9099a3"/>
+    <path d="M-27 12 A27 29 0 1 1 27 12 Q25 31 7 37 L3 43 H-3 L-7 37 Q-25 31 -27 12"/>
+  </g>
+</defs>
+<path d="M400 300 94 36 H706Z" fill="#71c4ff" opacity=".08"/>
+<path d="M94 36 400 300 706 36" fill="none" stroke="#71c4ff"/>
+<use href="#player" x="294" y="74"/>
+<use href="#player" x="506" y="74"/>
+<path d="M686 74 H718 M702 74 V134 M702 228 V300 M686 300 H718" stroke="#707983" fill="none"/>
+<text x="702" y="174">about</text>
+<text x="702" y="211">3 m</text>
+<path d="M320 303 H480 L500 383 H300Z" fill="#9099a3"/>
+<path d="M332 316 H468 L475 345 H325Z M378 353 H422 L424 374 H376Z" fill="#ebeff3"/>
+<rect x="312" y="291" width="176" height="16"/>
+<circle cx="400" cy="299" r="11" fill="#71c4ff" stroke="#0d1117"/>
+</svg>

@@ -1,0 +1,662 @@
+:root {
+  --navy:#101d46; --c0:#71c4ff; --d0:#164adb; --p0:#edf3ff;
+  --c1:#ffeb49; --d1:#805600; --p1:#fffad6; --paper:#edf3ff;
+  --line:#bac9e5; --alert:#fff; --team:white;
+  font:650 min(1vw,1.78vh)/1.2 system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;
+  background:var(--paper); color:var(--navy);
+}
+* { box-sizing:border-box }
+body,h1,p,ol,fieldset,legend { margin:0; padding:0 }
+[hidden],#problem:empty,#loading:empty,#roundInfo:empty,.points>span:empty { display:none!important }
+.library { position:absolute }
+.side0 { --team:var(--c0); --deep:var(--d0); --tint:var(--p0) }
+.side1 { --team:var(--c1); --deep:var(--d1); --tint:var(--p1) }
+body:lang(he),.summary:lang(he) { direction:rtl }
+#scores,.timing,#verdictLine strong { direction:ltr }
+:lang(he) { letter-spacing:normal!important }
+/* Above 900, macOS falls back to a thin Hebrew letter. */
+:is(#order,#verdictLine em,#chooseTitle):lang(he) { font-weight:900 }
+button,input { font:inherit; color:inherit; background:none; border:0; min-width:0 }
+button { cursor:pointer; font-weight:800 }
+button:disabled { cursor:wait; opacity:.7 }
+button:focus-visible,input:focus-visible { outline:3px solid white; outline-offset:2px; box-shadow:0 0 0 7px #164adb }
+button:hover { text-decoration:underline }
+main,#arena,#speed,#keyHelp,.position,#orderBox { display:none }
+[data-phase=START] #page-start,[data-phase=RESULT] #page-result,[data-phase=BOARD] #page-board {
+  display:grid; min-height:100dvh; place-items:center; padding:1rem 0;
+}
+.sheet { width:94rem; display:grid; grid-template-columns:minmax(0,1fr); gap:1rem }
+.opening,.stats,#scores { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) }
+.opening { gap:1rem 3rem }
+.pitch { align-self:center; grid-row:span 2 }
+.demo { height:22rem; align-self:end }
+.opening:has(.board li:nth-child(4)) .demo { height:19rem }
+.demo>svg,.champion>svg { display:block; width:100%; height:100% }
+#page-start .launch { width:45.5rem; height:5.2rem; font-size:2rem; box-shadow:0 .35rem #102e95 }
+#page-start #ways:not(:has(.main)) { background:none; border:none; padding:0 }
+#page-start #ways:not(:has(.main)) .way {
+  height:3.4rem; padding:0 1.4rem; font-size:1.55rem; color:#304c91; background:none;
+  text-decoration:underline; text-underline-offset:.22em;
+}
+.pitch h1 {
+  white-space:pre-line; font-size:8.5rem; line-height:.79; font-weight:1000; letter-spacing:-.066em;
+  text-transform:uppercase; transform:skewX(-9deg); margin:0 0 2rem .9rem;
+}
+.pitch h1::after,.launch::after {
+  content:""; display:inline-block; width:.72em; height:.14em; margin-left:.1em;
+  background:currentColor; box-shadow:0 -.2em,0 -.4em;
+}
+.pitch p { font-size:2rem; letter-spacing:-.045em; font-weight:850 }
+.pitch ol { list-style:none; margin:1.6rem 0; counter-reset:step }
+.pitch li { display:flex; gap:1rem; align-items:center; font-size:1.4rem; margin:.7rem 0 }
+.pitch li::before {
+  counter-increment:step; content:counter(step,decimal-leading-zero);
+  font-size:1.1rem; font-weight:900; color:#304c91; border-block:2px solid; padding:.12em;
+}
+.actions { display:flex; gap:2rem; align-items:end }
+fieldset { border:0; min-width:0; display:flex; gap:.3rem }
+legend { font-size:1.1rem; margin-bottom:.4rem }
+fieldset button,.launch,#saveLog {
+  height:3.8rem; padding:0 1.6rem; font-size:1.35rem; border-radius:.65rem;
+}
+fieldset button { border:1px solid #8195bb; min-width:6rem }
+fieldset button[aria-pressed=true] { background:var(--navy); color:white; border-color:transparent }
+.silent { text-decoration:dotted underline }
+.launch {
+  background:#164adb; color:white; margin-inline-start:auto; width:26rem;
+  font-size:1.65rem; display:flex; align-items:center; justify-content:space-between;
+}
+.launch::after { margin-top:.4em }
+#saveLog { margin-inline-start:auto; font-size:1.1rem }
+
+#problem { color:#9e003f }
+#loading,#problem { font-size:1.35rem }
+
+/* Keep the salute outside the dynamically rebuilt title. */
+.finish { position:relative; --stage:15rem }
+#verdictLine {
+  background:var(--navy); color:var(--team); display:flex; align-items:center;
+  height:var(--stage); gap:1.5rem; padding:0 3rem; padding-inline-start:calc(var(--stage) + 2rem);
+  border-radius:1rem 4rem 1rem 1rem;
+}
+.champion { position:absolute; inset-block:0; inset-inline-start:.6rem; width:var(--stage); pointer-events:none }
+.side0 + .champion { --team:var(--c0) }
+.side1 + .champion { --team:var(--c1) }
+.salute svg { fill:white }
+.salute path[stroke] { stroke:white }
+.podium:empty { display:none }
+.podium img { display:block; width:7rem; aspect-ratio:1; border-radius:50%; border:.35rem solid }
+.identity::before,[data-badge]::before {
+  content:""; background:var(--team); border-radius:50%; width:1em; height:1em; flex:none;
+  mask:radial-gradient(circle,transparent 35%,black 37%);
+}
+#verdictLine .winner { min-width:0; flex:1 }
+#verdictLine small { font-size:1.6rem; color:white; letter-spacing:.04em }
+#verdictLine em,#verdictLine strong { display:block; font:950 6rem/1.1 system-ui; letter-spacing:-.045em }
+#verdictLine em.long { font-size:3.35rem }
+#verdictLine strong { color:white; font-size:5.8rem; white-space:nowrap }
+#verdictLine em,.who,.identity span,th,[data-badge] span,#micText {
+  overflow:hidden; white-space:nowrap; text-overflow:ellipsis;
+}
+#scores { gap:1rem }
+.summary,.identity,[data-badge],.board header,.board li { display:flex; align-items:center; gap:.65rem; min-width:0 }
+.summary { height:4rem; background:var(--tint); color:var(--deep); border-bottom:.48rem solid var(--team); padding:0 1rem; font-size:1.55rem; font-weight:850 }
+.identity::before { background:var(--deep) }
+.total { font-size:2rem; margin-inline-start:auto }
+.summary small { font-size:.95rem; white-space:nowrap }
+.stats { gap:2rem; align-items:start }
+.stats:has(table[hidden]) { grid-template-columns:1fr }
+.board { background:white; padding:0 1rem .5rem; border-radius:1rem }
+.opening .board { align-self:start }
+.opening .board :is(li,header) { height:2.7rem }
+.empty::before {
+  content:""; display:block; flex:none; width:4em; height:3em;
+  background:center/contain no-repeat url("../assets/first.svg");
+}
+.board li:first-child b { color:#ffeb49; font-weight:950; border-bottom:.14em solid }
+.board li:first-child .best { color:#ffeb49 }
+.big .empty { flex-direction:column; padding:1.6em .4em; gap:.6em }
+.big .empty::before { width:6em; height:4.5em }
+.empty { display:flex; gap:1em; align-items:center; padding:.9em 1em; color:#405481 }
+.empty:empty,.board ol:not(:empty)+.empty { display:none }
+#page-board .sheet { grid-template-columns:1fr auto; align-items:center }
+#page-board :is(.board,.ways-host,.foot) { grid-column:1/-1 }
+#boardTitle { font-size:4rem; letter-spacing:-.05em }
+.board.big { font-size:2.45rem }
+.board.big header b { display:none }
+.board.big :is(header,li) { height:4.1rem }
+.big :is(header b,.best) { font-size:2.65rem }
+.big :is(.len,.wins,.forget) { font-size:1.65rem }
+.big .face { width:3.4rem; height:3.4rem }
+.board.big li b { width:3rem }
+.board,table { font-size:1.32rem; width:100% }
+.board header,.board li,tr { height:3rem }
+.board header { justify-content:space-between }
+.board header b,th:first-child { font-size:1.5rem; letter-spacing:-.035em }
+.len,.wins,.forget { font-size:1rem; font-weight:750; color:#405481 }
+ol { list-style:none }
+.board li { padding:0 .6rem; border-top:1px solid var(--line) }
+.board li:first-child { background:var(--navy); color:white; border-radius:.55rem; border:0 }
+.board li:first-child :is(.wins,.forget) { color:white }
+.board li b { width:1.4rem; text-align:center }
+.face { width:2.3rem; height:2.3rem; border-radius:50%; flex:none }
+i.face { background:radial-gradient(circle at 50% 36%,white 21%,transparent 23%),radial-gradient(circle at 50% 100%,white 35%,#536794 37%) }
+.who { flex:1 }
+#verdictLine .winner,.board { text-align:start }
+
+.best { font-size:1.6rem; font-weight:900; min-width:2em; text-align:end }
+.forget { padding:.5rem }
+button.who { text-align:start; padding:0; font-weight:inherit }
+input.who { background:white; color:var(--navy); border-radius:.3em; padding:.1em .3em; box-shadow:0 0 0 2px var(--d0) }
+.reshoot { font-size:1.05rem; background:#ffffff90; border-radius:.5rem; padding:.45em .7em; flex:none }
+#games { padding:.4rem 1rem }
+#games li,#games li:first-child {
+  display:grid; grid-template-columns:1fr 21rem 7rem 21rem 1fr auto;
+  min-height:3.9rem; height:auto; padding:.35rem; font-size:1.7rem;
+  background:none; color:inherit; border:0; border-bottom:1px solid var(--line); border-radius:0;
+}
+#games li:last-child { border:0 }
+#games :is(.len,.forget) { font-size:1.3rem }
+#games span.len { text-align:end }
+#games li .score { width:auto; border:0; white-space:nowrap; color:inherit; font-weight:900; font-size:2rem }
+.contestant {
+  position:relative; display:flex; align-items:center; gap:.45em; min-width:0;
+  background:var(--paper); border-radius:.5em; padding:.32em .55em; overflow-wrap:anywhere;
+}
+.contestant:first-of-type { flex-direction:row-reverse }
+.contestant::after { content:""; flex:none; width:.32em; height:.32em; border:solid #405481; border-width:0 .12em .12em 0; transform:translateY(-20%) rotate(45deg) }
+.contestant:has(.won) { font-weight:900; background:#101d46; color:#fff }
+.contestant:has(.won)::after { border-color:#fff }
+fieldset[hidden] { display:none }
+.contestant:is(:hover,:focus-within) { outline:3px solid var(--d0) }
+#games select.who { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; font:inherit }
+#games li:first-child :is(.len,.forget) { color:#405481 }
+.forget.sure { background:#960039; color:white }
+table { border-collapse:collapse; table-layout:fixed; text-align:right }
+th:first-child,td:first-child { text-align:start; width:51% }
+td { border-top:1px solid var(--line) }
+.v1 { color:var(--d0) }
+.v2 { color:var(--d1) }
+
+.pitch h1:lang(he) { font-size:7rem; font-weight:900; line-height:.94; margin-bottom:1rem }
+.safety { font-size:1.5rem; font-weight:850 }
+.foot { text-align:center }
+.privacy { font-size:1.2rem; color:#405481 }
+/* Hebrew reads the reason first, from the right, while each player's column stays on their own side. */
+#missTable:lang(he) { direction:ltr }
+#missTable:lang(he) tr { display:flex }
+#missTable:lang(he) :is(th,td) { flex:1; line-height:2.9rem; padding:0 }
+#missTable:lang(he) :is(th,td):first-child { order:1; flex:2; text-align:right; direction:rtl }
+
+@media (prefers-reduced-motion:no-preference) {
+  @keyframes rebound { from { transform:translateY(35%) scaleY(.6) } 65% { transform:translateY(-6%) scaleY(1.08) } }
+  @keyframes finishLine { from { transform:scaleX(0) } }
+  .finish::before,.finish::after {
+    content:""; position:absolute; bottom:0; width:50%; height:.45rem;
+    animation:finishLine .25s ease-out;
+  }
+  .finish::before { left:0; background:var(--c0); transform-origin:left }
+  .finish::after { right:0; background:var(--c1); transform-origin:right }
+  .champion { animation:rebound .42s ease-out }
+  #verdictLine strong { animation:rebound .28s .22s backwards }
+  @keyframes settle { from { opacity:0; transform:translateY(.8rem) } }
+  #scores { animation:settle .24s .32s backwards }
+  @keyframes impact { from { box-shadow:0 0 0 .6rem var(--team) } }
+  .points:has(>span:not(.miss,:empty)) { animation:impact .38s ease-out }
+  @keyframes tick { 12% { transform:scale(1.12) } }
+  .urgent #timeLeft { animation:tick 1s ease-out infinite }
+  .final #timeLeft { animation-duration:.5s }
+  .urgent #timeBar { transition:transform .24s ease-out }
+}
+
+/* Photo */
+body:has(#shoot:not([hidden])) { overflow:hidden }
+#shoot {
+  position:fixed; inset:0; background:var(--navy); color:white;
+  display:grid; justify-items:center; align-content:end; text-align:center;
+}
+#mirror { position:absolute; inset:0; width:100%; height:100%; z-index:-1 }
+#shoot .ways-host { width:98vw; margin:1vh 0 }
+#shootSign {
+  background:var(--navy); border-bottom:.7vh solid var(--team); border-radius:3vh 3vh 0 0;
+  padding:1vh 3vw 1.4vh; line-height:1; max-width:98vw;
+}
+#shootTitle {
+  display:block; color:var(--team); font-size:min(11.2vh,13vw); font-weight:900; letter-spacing:-.05em;
+}
+#shootHow { font-size:min(5vh,4.5vw); font-weight:800; letter-spacing:-.035em }
+#shootHow:empty,#shots:empty,#filled { display:none }
+#shoot[data-step=smile] #filled {
+  display:block; position:absolute; right:3vw; top:45%; transform:translateY(-50%);
+  width:min(19vh,21vw); padding:1.5vh 1vw; background:var(--navy); border-radius:2vh;
+}
+#filled svg { display:block; width:100%; color:var(--team) }
+#filled .charge { clip-path:inset(calc(100% - var(--done,0) * 100%) 0 0) }
+#shoot[data-step=pick] { align-content:center; gap:1vh }
+#shoot[data-step=pick] #mirror { opacity:.2; filter:blur(1vh) }
+#shoot[data-step=pick] #shots { display:flex; gap:2vmin; justify-content:center; order:1 }
+#shoot[data-step=pick] .ways-host { order:2 }
+.shot { position:relative; padding:0; width:min(44vh,29vw); aspect-ratio:1; border-radius:3vmin; border:.6vmin solid #ffffff80; overflow:hidden }
+.shot img { display:block; width:100%; height:100%; object-fit:cover }
+.shot b { position:absolute; inset-block-end:1vmin; inset-inline-start:1vmin; min-width:1.5em; font-size:7vmin; line-height:1.3; border-radius:.3em; background:var(--navy); color:white }
+.shot[aria-pressed=true] { border:1.2vmin solid var(--team); box-shadow:0 0 0 .8vmin var(--navy) }
+.shot[aria-pressed=true] b { background:var(--team); color:var(--navy) }
+#shoot[data-step=pick] #shootSign { border-radius:2vh }
+@media (prefers-reduced-motion:no-preference) {
+  #filled .charge { transition:clip-path .15s ease-out }
+}
+
+/* One movable command strip. Keep the microphone from sizing the buttons. */
+.ways-host:empty,#ways:not(:has(.way)),#mic[data-state=on]:not(.busy,.retry,.got) span { display:none }
+#ways,.way,#mic {
+  display:flex; align-items:center; justify-content:center; gap:1vh;
+  background:var(--navy); color:white; border-radius:1.3vh;
+}
+#ways { width:fit-content; max-width:100%; margin:auto; padding:.9vh; border:2px solid white }
+.way {
+  background:#293e74; height:8.6vh; padding:0 1.5vh; font-size:4.4vh;
+  letter-spacing:-.035em; white-space:nowrap; line-height:1; border-radius:.8vh;
+}
+.way.main { background:white; color:var(--navy); font-size:6vh; font-weight:900 }
+.way.used { background:#d9ffed; color:var(--navy); outline:.45vh solid #008451; outline-offset:-.5vh }
+.sign { width:5.6vh; height:5.6vh; flex:none }
+.main .sign { width:7vh; height:7vh }
+#ways:has(.way:nth-of-type(4)) .way { padding-inline:.7vh; gap:.5vh }
+#mic { font-size:2vh; padding:.4em; max-width:13vh; min-width:4vh; font-weight:850 }
+#mic i {
+  flex:none; width:.18em; height:1.4em; background:currentColor; margin:0 .34em;
+  box-shadow:.31em 0,-.31em 0; transform:scaleY(calc(.35 + .65 * var(--level,0)));
+}
+#mic:is(.got,.busy,.retry,:not([data-state=on])) i { display:none }
+#mic:is(.retry,[data-state=failed],[data-state=off]) { border:.18em dashed var(--alert) }
+#mic.busy { border:.16em dotted }
+#mic.got { background:white; color:var(--navy) }
+#hold {
+  position:fixed; z-index:10; left:25%; top:50%; transform:translate(-50%,-50%);
+  width:min(20vh,38vw); aspect-ratio:1; border-radius:50%; display:grid; place-items:center;
+  background:radial-gradient(closest-side,var(--navy) 82%,transparent 83%),
+    conic-gradient(var(--team) calc(var(--done,0)*1turn),#384972 0);
+  box-shadow:0 0 0 .6vh var(--navy); color:var(--team);
+}
+#hold.side1 { left:75% }
+#hold .sign { width:63%; height:63% }
+#hold.counted { background:var(--team); color:var(--navy) }
+.way.signing { background:linear-gradient(to right,var(--fill) calc(var(--sign)*100%),transparent 0) #293e74; --fill:#4f6bb0 }
+.way.main.signing { background-color:white; --fill:#9fd0ff }
+[dir=rtl] .way.signing { background-image:linear-gradient(to left,var(--fill) calc(var(--sign)*100%),transparent 0) }
+/* Moves on by itself after a quiet while: a soft line, no countdown. */
+.way.soon { position:relative }
+.way.soon::after {
+  content:""; position:absolute; inset-inline:.8vh; bottom:.55vh; height:.6vh; border-radius:1vh;
+  background:currentColor; opacity:.4; transform:scaleX(var(--wait)); transform-origin:left;
+}
+[dir=rtl] .way.soon::after { transform-origin:right }
+#colorsCalm { margin-top:1rem; font-size:1.9rem; font-weight:650; color:#dbe5fb; text-wrap:balance }
+
+/* A score strip below the live action. Away from the camera use the same
+   strip over the paused board, with space above it for gesture feedback. */
+#choose {
+  position:fixed; z-index:5; left:50%; top:55%; transform:translate(-50%,-50%);
+  width:94vw; padding:1.5vh 1.5vw; border-radius:3vh; text-align:center;
+  background:var(--navy); color:white; border-top:.8vh solid var(--team);
+  display:grid; grid-template-columns:minmax(0,1fr); gap:1vh; justify-items:center;
+}
+[data-phase=WHO] #choose { top:auto; bottom:0; transform:translateX(-50%); border-radius:3vh 3vh 0 0 }
+#chooseTitle { font-size:5.7vh; font-weight:900; line-height:1.05; letter-spacing:-.04em; color:var(--team); max-width:100%; overflow-wrap:anywhere; text-wrap:balance }
+#choose[data-step=check] #chooseTitle { font-size:8vh }
+#chooseHow { font-size:3vh; color:#dbe5fb }
+#chooseHow:empty,#saved:empty,#others:empty { display:none }
+#saved,.answers { display:flex; gap:1vh; align-items:center; justify-content:center; width:100% }
+.pick { display:flex; align-items:center; justify-content:center; gap:.65vh; min-width:0; border-radius:1.4vh; background:#23386b; padding:.7vh; font-size:3.3vh; line-height:1.1 }
+#saved .pick { flex:0 1 25vh; flex-direction:column; position:relative; min-height:16vh; font-weight:800 }
+#saved .face { width:9vh; height:9vh; object-fit:cover }
+#choose[data-step=check] #saved .face { width:15vh; height:15vh }
+#saved i.face { display:grid; place-items:center; font-size:6vh; font-weight:700; line-height:1; background:none; border:.45vh dashed currentColor }
+#saved span { overflow-wrap:anywhere; min-width:0 }
+#saved .pick.more { flex:0 0 auto; padding-inline:1.4vh; background:none }
+.pick[aria-pressed=true] { background-color:var(--team); color:var(--navy); box-shadow:inset 0 0 0 .4vh white }
+.pick .sign { width:4.6vh; height:4.6vh }
+#saved .pick .sign { position:absolute; top:.9vh; inset-inline-end:.9vh }
+.pick.signing { background-image:linear-gradient(to right,#ffffffb0 calc(var(--sign)*100%),transparent 0) }
+[dir=rtl] .pick.signing { background-image:linear-gradient(to left,#ffffffb0 calc(var(--sign)*100%),transparent 0) }
+#typed { display:flex; gap:1vh; font-size:3.4vh; max-width:100% }
+#typed :is(input,button) { background:white; color:var(--navy); border-radius:1vh; padding:1vh 1.6vh }
+#typed input { width:32vh }
+#choose:not([class^=side]) { --team:#fff }
+.answers .ways-host { min-width:0; max-width:100% }
+/* The lit choice is the main button. What is left stays quiet, in one line below. */
+#choose[data-step=pick] #ways .main { display:none }
+#others .face { display:none }
+#others .pick { height:6.4vh; padding-inline:1.6vh; font-size:3vh }
+#choose[data-step=pick] :is(#ways,#others .pick[aria-pressed=false],#ways .way:not(.signing)) { background:none; border:0 }
+#choose[data-step=pick] #ways { padding:0 }
+#choose[data-step=pick] #ways .way { height:6.4vh; font-size:3vh; padding-inline:1.4vh; gap:.6vh }
+#choose[data-step=pick] #ways .sign { width:4.4vh; height:4.4vh }
+body:not([data-phase=WHO]):has(#choose:not([hidden]))::after { content:""; position:fixed; inset:0; background:#101d46b0; z-index:4 }
+
+/* Camera. Physical sides are independent of reading direction. */
+body:not([data-phase=START],[data-phase=RESULT],[data-phase=BOARD]) #arena { display:block; position:fixed; inset:0; color:white }
+#camera { position:absolute; width:2px; height:2px; opacity:0 }
+#overlay { width:100%; height:100%; display:block }
+#hud { position:absolute; inset:1vw; text-align:center }
+#hud>.side0 { left:0 }
+#hud>.side1 { right:0 }
+#hud>*,#controls,#keyHelp {
+  position:absolute; background:var(--navy); border-radius:.8rem; font-weight:850; line-height:1.1;
+}
+/* Portrait and text have separate tracks. The grid follows the reading
+   direction inside a card, its position always follows the camera seat. */
+#hud .who-card {
+  --portrait:9.6vh;
+  top:0; width:22vw; height:12.4vh; padding:.9vh .7vw;
+  display:grid; grid-template-columns:var(--portrait) minmax(0,1fr);
+  grid-template-rows:1fr 1fr; column-gap:.65vw; align-items:center;
+  background:#23386b; border-bottom:.65vh solid var(--team);
+  font-size:min(1.65vw,3vh); text-align:start;
+}
+.who-card .face {
+  grid-row:1/3; width:var(--portrait); height:var(--portrait);
+  object-fit:cover; border:.44vh solid var(--team);
+}
+.who-card :is(b,span) { min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+.who-card b { color:var(--team); font-size:1.42em }
+.who-card b:has(+span:empty) { grid-row:1/3 }
+.who-card span:empty { display:none }
+.who-card[data-is=looking] .face {
+  border:0; mask:radial-gradient(circle,transparent 49%,black 51%);
+  background:conic-gradient(var(--team) calc(var(--done)*1turn),#ffffff33 0);
+}
+#hud .who-card.asked { background:var(--team); color:var(--navy); border-color:white }
+.who-card.asked b { color:inherit }
+.who-card.asked .face { border-color:white }
+#hud:has(#face1.asked) #orderBox { --speaker:var(--c0) }
+#hud:has(#face2.asked) #orderBox { --speaker:var(--c1) }
+#hud:has(.who-card.asked) #orderBox {
+  background:var(--speaker); color:var(--navy); box-shadow:none;
+  border:none; padding:.38em; font-size:3.25rem; overflow-wrap:anywhere; text-wrap:balance;
+}
+@media (prefers-reduced-motion:no-preference) {
+  @keyframes welcome { from { transform:scale(.8) } 60% { transform:scale(1.07) } }
+  @keyframes greet { from { box-shadow:inset 0 0 0 .6vh var(--team) } }
+  .who-card[data-is=known] { animation:greet .55s ease-out }
+  .who-card[data-is=known] .face { animation:welcome .35s ease-out }
+}
+.points,.timing,#colors,.position [data-badge] { display:none }
+:is([data-phase=PLAY],[data-phase=PAUSE]) :is(.points,.timing) {
+  display:flex; top:0; align-items:center; padding:.45rem .7rem; gap:.5rem; font-size:4rem;
+}
+.points,.position { color:var(--team); border-bottom:.5rem solid }
+.points { max-width:39vw }
+.points [data-badge] { font-size:.64em }
+.points>span { background:var(--team); color:var(--navy); border-radius:.35rem; padding:.12em; font-size:.68em; flex:none }
+.points:has(.miss) [data-badge] { display:none }
+.points .miss { background:var(--alert) }
+.timing,#orderBox { left:50%; transform:translateX(-50%) }
+#hud .timing { flex-direction:column; width:17vw; gap:0 }
+#timeLeft { font-weight:900 }
+#roundInfo { font-size:1.6rem }
+#overlay.extra ~ #hud :is(.timing,#orderBox) { outline:.36rem solid #ffeb49 }
+#roundInfo { padding-bottom:.2em }
+#arena.urgent .timing { color:var(--navy); background:white; box-shadow:0 0 0 .35rem var(--navy) }
+#arena.final .timing { background:#ffeb49 }
+.urgent #timeBar { width:100%; height:.5rem; background:currentColor }
+.final #timeBar { height:.8rem }
+.position,#orderBox { top:49%; padding:.22em; font-size:5rem; white-space:pre-line; width:max-content }
+.position { transform:translateY(-50%); max-width:30vw }
+.position:has([role=status]:not(:empty)),#orderBox:has(#order:not(:empty)) { display:block }
+[data-phase=SETUP] #hud .position { left:25%; right:auto; transform:translate(-50%,-50%); max-width:46vw; font-size:6rem }
+[data-phase=SETUP] #hud .position.side1 { left:75% }
+#orderBox { transform:translate(-50%,-50%); max-width:36vw }
+#orderMore:not(:empty) { display:block; font-size:3rem }
+[data-phase=READY] #orderBox { border-block:.5rem solid white; box-shadow:0 .8rem var(--c1),0 -.8rem var(--c0) }
+[data-phase=COLORS] :is(#hud .position,#orderBox),[data-phase=PAUSE]:not(.waiting) #hud .position { display:none }
+[data-phase=PAUSE] #orderBox { top:40%; max-width:90vw }
+#dock { position:absolute; width:98vw; left:1vw; bottom:2vh; pointer-events:none; text-align:center }
+#dock #ways,#controls { pointer-events:auto }
+#controls,#keyHelp { left:50%; transform:translateX(-50%); padding:.35rem; width:max-content; max-width:95vw }
+#controls { bottom:calc(100% + 1vh); display:flex }
+#controls button { font-size:max(13px,1rem); padding:.45em .85em }
+#controls [aria-pressed=true]::before { content:"✓ " }
+#arena:not(.controls) #controls:not(:focus-within) { opacity:0; pointer-events:none }
+:is([data-phase=SETUP],[data-phase=WHO],[data-phase=READY],[data-phase=COLORS]) #dock { top:2vh; bottom:auto }
+:is([data-phase=SETUP],[data-phase=WHO],[data-phase=READY],[data-phase=COLORS],[data-phase=PAUSE]) #controls { top:calc(100% + 1vh); bottom:auto }
+[data-phase=PLAY] .way { height:5vh; font-size:3vh }
+[data-phase=PLAY] .sign { width:4vh; height:4vh }
+[data-phase=PAUSE] #dock { top:51%; bottom:auto }
+[data-phase=PAUSE] .controls #keyHelp {
+  display:block; top:calc(100% + 8vh); max-width:32vw; text-wrap:balance;
+  color:#c2cee7; font-size:max(13px,1rem); line-height:1.35; font-weight:600; padding:.45em .8em;
+}
+
+[data-phase=COLORS] #colors {
+  display:block; top:38%; transform:translateY(-50%); width:47vw;
+  padding:1.3rem; border-top:.6rem solid var(--team);
+}
+#colorsTitle { color:var(--team); font-size:3.3rem }
+#swatches { display:grid; grid-template-columns:1fr 1fr; gap:.75rem; margin-top:1rem }
+.swatch { display:flex; align-items:center; gap:.6rem; font-size:2.65rem; padding:.45em .3em; border-radius:.6rem; background:#293e74 }
+.swatch i { width:1em; height:1em; border:.23em solid var(--swatch); border-radius:50%; flex:none }
+.swatch.mine { background:var(--swatch); color:var(--navy) }
+.mine i { border-color:currentColor }
+.swatch:disabled { cursor:default; text-decoration:line-through; opacity:.68 }
+@media (prefers-reduced-motion:reduce) {
+  #mic i { transform:none }
+}
+
+@media (max-aspect-ratio:1/1) {
+  #choose { width:96vw; padding:2.5vw; gap:2vw; border-radius:5vw }
+  #chooseTitle { font-size:7.5vw } #choose[data-step=check] #chooseTitle { font-size:10vw }
+  #chooseHow { font-size:4.2vw; text-wrap:balance }
+  #saved { gap:1.4vw }
+  #saved .pick { flex:1 1 0; min-height:27vw; padding:1.2vw; gap:.9vw; font-size:3.7vw }
+  #saved .face { width:13vw; height:13vw }
+  #saved i.face { font-size:8vw }
+  #choose[data-step=check] #saved .face { width:24vw; height:24vw }
+  #choose #ways .main { font-size:4.6vw }
+  #choose #ways .sign,.pick .sign { width:6vw; height:6vw }
+  #choose[data-step=pick] #ways .way,#others .pick { height:12vw; font-size:3.9vw; padding-inline:1.2vw }
+  #saved .pick .sign { width:4.6vw; height:4.6vw; top:.8vw; inset-inline-end:.6vw }
+  #others .pick span { white-space:nowrap }
+  #typed { font-size:4.6vw } #typed input { width:52vw }
+  .shot { width:30vw }
+  #games li,#games li:first-child {
+    grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:.45rem;
+    padding:.65rem 0; font-size:1.55rem;
+  }
+  #games time { grid-area:1/1 }
+  #games span.len { grid-area:1/2; text-align:center }
+  #games .forget { grid-area:1/3; justify-self:end; padding:.25rem }
+  #games :is(.len,.forget) { font-size:1.15rem }
+  #games li .score { font-size:1.8rem }
+  .contestant { min-height:3.6rem; padding:.35em; gap:.3em }
+  :root { font-size:2.45vw }
+  .sheet { width:38rem }
+  .opening,.stats,#scores,#page-board .sheet { grid-template-columns:100% }
+  .pitch { grid-row:auto }
+  .demo { height:15rem }
+  .opening:has(.board li:nth-child(4)) .demo { height:13rem }
+  .opening .board :is(li,header) { height:3.4rem }
+  .empty { padding:.6em .25em; gap:.65em }
+  #page-start .launch { width:100% }
+  #page-start .sheet { gap:.6rem }
+  #page-start #ways:not(:has(.main)) .way { height:4.6rem }
+  .big .empty { text-align:center }
+  .pitch h1 { font-size:7rem }
+  .pitch h1:lang(he) { font-size:6rem }
+  .pitch li,.board,table,legend { font-size:1.5rem }
+  .board header,.board li,tr { height:4rem }
+  .big li { font-size:1.8rem }
+  .board.big li b { width:2rem }
+  .big :is(.wins,.forget),.len,.wins,.forget { font-size:1.2rem }
+  .actions { flex-wrap:wrap; gap:1rem; justify-content:space-between }
+  fieldset button { padding:0 .5rem; min-width:4.4rem }
+  .finish { --stage:10rem }
+  #verdictLine { padding:0 .8rem; padding-inline-start:10.8rem; gap:.5rem; border-radius:1rem }
+  .podium img { width:4rem }
+  #verdictLine:has(img) em:not(.long) { font-size:2.35rem }
+  #verdictLine em,#verdictLine strong { font-size:3rem }
+  #verdictLine em.long { font-size:1.65rem; white-space:normal; overflow-wrap:anywhere }
+  .summary { padding:0 .5rem; gap:.4rem }
+  #page-result .sheet { gap:.55rem }
+  #page-result :is(.board li,.board header,tr) { height:3.25rem }
+
+  #ways { gap:.7vw; padding:1vw }
+  #ways .way { flex-direction:column; font-size:4vw; height:15vw; gap:.4vw; padding:0 1vw }
+  #ways .main { font-size:5.5vw }
+  #ways .sign { width:6vw; height:6vw }
+  #ways:has(.way:nth-of-type(3)) { gap:.4vw; padding:.65vw }
+  #ways:has(.way:nth-of-type(3)) .way { font-size:3.8vw; padding:0 .3vw; gap:.4vw }
+  #ways:has(.way:nth-of-type(3)) .main { font-size:5vw }
+  #ways:has(.way:nth-of-type(4)) .way { font-size:3.1vw }
+  #ways:has(.way:nth-of-type(4)) .main { font-size:4vw }
+  #mic { font-size:2.7vw; min-width:5vw; max-width:9vw; padding:.25em }
+  #micText { max-height:4.4em; white-space:normal; overflow-wrap:anywhere }
+  [data-phase=PLAY] #ways .way { flex-direction:row; font-size:4.5vw; height:10vw }
+  #hud .points,#hud .timing {
+    top:21%; font-size:3.45rem; gap:.3rem; padding:.55rem;
+    background:#23386b; border-radius:1rem;
+  }
+  #hud .points { width:34vw; flex-direction:column; min-height:6rem; justify-content:center }
+  #hud .timing { width:26vw; min-height:6rem; justify-content:center }
+  .points [data-badge] { display:none }
+  .position,[data-phase=SETUP] #hud .position { top:71%; font-size:3.6rem; max-width:45vw }
+  #orderBox { top:25%; max-width:94vw; font-size:4rem }
+  #hud .who-card {
+    --portrait:15vw;
+    width:47vw; height:21vw; top:21%; padding:1.4vw; column-gap:1.5vw;
+    font-size:4vw; border-radius:2.8vw; border-bottom-width:1.4vw;
+  }
+  .who-card b { font-size:1.28em }
+  .who-card span { font-size:.94em }
+  :is([data-phase=SETUP],[data-phase=WHO],[data-phase=READY]) #orderBox { top:74% }
+  #hud:has(.who-card.asked) #orderBox { font-size:2.9rem; max-width:90vw }
+  :is([data-phase=SETUP],[data-phase=WHO],[data-phase=READY]) #dock { top:4vh }
+  :is([data-phase=SETUP],[data-phase=WHO],[data-phase=READY]) #ways { width:96vw }
+  :is([data-phase=SETUP],[data-phase=WHO],[data-phase=READY]) #ways .way { flex:1 1 auto }
+  [data-phase=PLAY] #dock { bottom:7vh }
+  [data-phase=PLAY] #ways { min-width:55vw; background:#23386b }
+  [data-phase=PLAY] #ways .main { flex:1 }
+  #hud .position { background:#23386b; min-width:35vw }
+  #hud .position.side0 { left:24.5%; transform:translate(-50%,-50%) }
+  #hud .position.side1 { right:auto; left:75.5%; transform:translate(-50%,-50%) }
+  [data-phase=READY] #hud .position { top:90%; font-size:2.8rem }
+  #controls button { padding:.55em }
+  [data-phase=COLORS] #colors { width:86vw; top:auto; bottom:1vh; transform:none; border-top-width:.7rem }
+  #colorsTitle { font-size:2.5rem }
+  [data-phase=COLORS] #controls { position:fixed; top:13%; bottom:auto }
+  [data-phase=PAUSE] #hud :is(.points,.timing) { top:5% }
+  [data-phase=PAUSE] #orderBox { top:24% }
+  [data-phase=PAUSE] #ways { width:90vw }
+  [data-phase=PAUSE] #ways .way { flex:1 }
+  [data-phase=PAUSE] .controls #keyHelp { top:calc(100% + 6vh); max-width:88vw; font-size:12px }
+  .waiting[data-phase=PAUSE] #hud .position { top:70% }
+  [data-phase=PAUSE] #dock { top:70% }
+  .waiting[data-phase=PAUSE] #dock { top:77% }
+  .waiting[data-phase=PAUSE] .controls #keyHelp { top:calc(100% + 5.8vh) }
+  #page-result #ways { width:100% }
+  #page-result #ways .way { flex:1 1 auto; white-space:normal; overflow-wrap:anywhere }
+  #hud .points>span { font-size:.58em; max-width:100%; white-space:normal }
+
+  #hud .timing #roundInfo { font-size:1.35rem }
+  #colors.side0 { border-left:1rem solid var(--team) }
+  #colors.side1 { border-right:1rem solid var(--team) }
+  .swatch { font-size:2.5rem; padding:.35em }
+}
+@media (min-aspect-ratio: 4/3) {
+  .sheet { gap:.8rem }
+  #page-result .board :is(header,li),#missTable tr { height:2.65rem }
+  #missTable:lang(he) :is(th,td) { line-height:2.65rem }
+  /* Keep the controls between the two identity cards. */
+  :is([data-phase=SETUP],[data-phase=WHO],[data-phase=READY]) #dock { width:51vw; left:24.5vw; top:2.6vh }
+  :is([data-phase=SETUP],[data-phase=WHO],[data-phase=READY]) #ways .way { font-size:3.35vh; padding-inline:.75vh; gap:.4vh }
+  :is([data-phase=SETUP],[data-phase=WHO],[data-phase=READY]) #ways .main { font-size:4.4vh }
+  :is([data-phase=SETUP],[data-phase=WHO],[data-phase=READY]) #ways .sign { width:5vh; height:5vh }
+  :is([data-phase=SETUP],[data-phase=WHO],[data-phase=READY]) #controls { top:calc(100% + 3vh) }
+  :is([data-phase=SETUP],[data-phase=WHO],[data-phase=READY]) #orderBox { top:55%; max-width:32vw }
+  #hud:has(.who-card.asked) #orderBox { max-width:27vw; top:57% }
+  #hud .who-card.beside {
+    --portrait:7vh; top:16vh; width:14vw; height:auto; grid-template-columns:minmax(0,1fr);
+    grid-template-rows:auto; justify-items:center; row-gap:.45vh; font-size:1.42vw;
+  }
+  .who-card.beside .face,.who-card.beside b:has(+span:empty) { grid-row:auto }
+  #hud .who-card.beside.inside.side0 { left:29vw }
+  #hud .who-card.beside.inside.side1 { right:29vw }
+
+  .position,[data-phase=SETUP] #hud .position {
+    top:39%; font-size:3.6rem; max-width:18vw; transform:translateY(-50%);
+  }
+  [data-phase=SETUP] #hud .position.side0 { left:0 }
+  [data-phase=SETUP] #hud .position.side1 { left:auto; right:0 }
+  :is([data-phase=SETUP],[data-phase=READY],[data-phase=PLAY]) #hud .position.inside:not(.ok).side0 { left:auto; right:51% }
+  :is([data-phase=SETUP],[data-phase=READY],[data-phase=PLAY]) #hud .position.inside:not(.ok).side1 { right:auto; left:51% }
+  [data-phase=SETUP] #hud .position.vacant:not(.ok) {
+    left:calc(50% + var(--target-x)); right:auto; top:calc(50% + var(--target-y));
+    transform:translate(-50%,-100%); padding-inline:.4em;
+  }
+  [data-phase=SETUP] .vacant:not(.ok)::after {
+    content:""; position:absolute; top:100%; left:50%; transform:translateX(-50%);
+    border:.45em solid transparent; border-top-color:var(--team);
+  }
+  [data-phase=SETUP] #hud .position.ok {
+    top:14vh; font-size:2.5rem; padding:.05em .2em; border:0;
+    background:var(--team); color:var(--navy); border-radius:50%;
+  }
+  [data-phase=SETUP] #hud #setup1.ok { left:1vw }
+  [data-phase=SETUP] #hud #setup2.ok { right:1vw }
+  [data-phase=SETUP] #hud .position.ok.beside { top:17vh }
+  :is([data-phase=SETUP],[data-phase=WHO],[data-phase=READY]) #hud .position.beside:not(.ok) { top:60% }
+  [data-phase=SETUP] #hud #setup1.ok.beside.inside { left:29vw }
+  [data-phase=SETUP] #hud #setup2.ok.beside.inside { right:29vw }
+  [data-phase=PAUSE] .controls #keyHelp { position:fixed; top:auto; bottom:2vh }
+  [data-phase=PAUSE] #ways .way { height:7vh; font-size:3.6vh }
+  [data-phase=PAUSE] #ways .main { font-size:4.55vh }
+  [data-phase=PAUSE] #ways .sign { width:5vh; height:5vh }
+  #page-result #ways .way { height:7vh; font-size:3.5vh; padding-inline:1.2vh }
+  #page-result #ways .main { font-size:4.8vh }
+  #page-result #ways .sign { width:5.3vh; height:5.3vh }
+  #hud .points:has(.miss) { flex-wrap:wrap }
+  #page-start fieldset button { padding-inline:1rem }
+  #page-start:has(#loading:not(:empty),#problem:not(:empty)) .demo { height:16rem }
+  .points .miss { font-size:.58em }
+  .points [data-badge] { max-width:19vw }
+  .waiting #hud .position { top:72%; font-size:4rem }
+  [data-phase=COLORS] #colors {
+    width:29vw; top:auto; bottom:-1vw; left:50%; right:auto; transform:translateX(-50%);
+    padding:.9rem; border-radius:2rem 2rem 0 0;
+  }
+  #swatches { margin-top:.6rem }
+  #colorsCalm { margin-top:.65rem; font-size:1.65rem }
+  .swatch { font-size:2rem; padding-block:.3em }
+}
+
+
+/* Reserve the outside lanes for held signs, clear of the answer strip. */
+body:has(:is(#choose,#shoot):not([hidden])) #hold,
+[data-phase=COLORS] #hold {
+  left:7%!important; top:32%; width:16vh; pointer-events:none;
+}
+body:has(:is(#choose,#shoot):not([hidden])) #hold.side1,
+[data-phase=COLORS] #hold.side1 { left:93%!important }
+body:not([data-phase=WHO]):has(#choose:not([hidden])) #hold,
+body:has(#shoot:not([hidden])) #hold { top:12%; width:min(14vh,11vw) }
+[data-phase=COLORS] #hold { top:83% }
+.way.soon::after { height:.75vh; opacity:.65 }
+#shoot[data-step=pick] #shootTitle { font-size:min(9vh,11vw) }
+#shoot[data-step=pick] #shootSign { max-width:70vw }
+.shot[aria-pressed=true] { box-shadow:0 0 0 .5vmin var(--navy),0 0 0 .85vmin white }
+.shot img { position:absolute; inset:0 }
+@media (max-aspect-ratio:1/1) {
+  body:not([data-phase=WHO]):has(#choose:not([hidden])) #hold,
+  body:has(:is(#choose,#shoot):not([hidden])) #hold,
+  [data-phase=COLORS] #hold { top:10%; width:24vw; left:24%!important }
+  body:has(:is(#choose,#shoot):not([hidden])) #hold.side1,
+  [data-phase=COLORS] #hold.side1 { left:76%!important }
+  [data-phase=COLORS] #hold { top:52% }
+  [data-phase=WHO] #controls { top:12vh }
+
+  #shoot[data-step=pick] #shootSign { max-width:96vw }
+  #shoot #ways .way,#page-board #ways .way { flex:1 1 auto; white-space:normal; overflow-wrap:anywhere }
+  #shoot #ways,#page-board #ways { width:100% }
+  .way.soon::after { bottom:.5vw; height:1vw }
+}

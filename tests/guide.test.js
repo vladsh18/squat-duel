@@ -1,0 +1,173 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Guide, LINES, LEVEL, pickVoice } from '../src/guide.js';
+import { PHRASES } from '../src/commands.js';
+
+const voice = (name, lang, localService = true) => ({ name, lang, localService });
+const MAC = [voice('Albert', 'en-US'), voice('Samantha', 'en-US'), voice('Carmit', 'he-IL'),
+             voice('Google US English', 'en-US', false)];
+
+function setup(lang = 'en', voices = MAC){
+  let now = 10000; const said = [];
+  const synth = { getVoices: () => voices, speak: u => said.push(u), cancel(){ said.at(-1)?.onend?.(); } };
+  const guide = new Guide({ synth, makeUtterance: text => ({ text }), clock: () => now, random: () => 0 });
+  guide.set(lang);
+  return { guide, said, texts: () => said.map(u => u.text), wait: ms => { now += ms; }, finish: () => said.at(-1).onend() };
+}
+
+test('only ever uses voices that live on this computer', () => {
+  assert.equal(pickVoice([voice('Google US English', 'en-US', false)], 'en'), null);
+  assert.equal(pickVoice(MAC, 'en').name, 'Samantha');
+  assert.equal(pickVoice(MAC, 'he').name, 'Carmit');
+  assert.equal(pickVoice([voice('Old Hebrew', 'iw_IL')], 'he').name, 'Old Hebrew');
+});
+test('stays silent when switched off or without a local voice', () => {
+  for (const t of [setup('off'), setup('he', [voice('Samantha', 'en-US')])]){
+    assert.equal(t.guide.say('go'), false);
+    assert.equal(t.said.length, 0);
+  }
+});
+test('speaks each language with its own voice', () => {
+  const en = setup('en'), he = setup('he');
+  en.guide.say('low', { who: 0 }); he.guide.say('low', { who: 0 });
+  assert.equal(en.guide.nameOf(1), 'Yellow');
+  assert.equal(he.guide.nameOf(1), 'צהוב');
+  assert.match(en.said[0].text, /Blue/); assert.equal(en.said[0].voice.name, 'Samantha');
+  assert.match(he.said[0].text, /כחול/); assert.equal(he.said[0].voice.name, 'Carmit');
+});
+test('both languages have exactly the same lines', () => {
+  assert.deepEqual(Object.keys(LINES.he).sort(), Object.keys(LINES.en).sort());
+});
+
+// Every version of every line, for every situation that changes the wording.
+const SITUATIONS = [0, 1].flatMap(who => [0, 1, 4].flatMap(apart => [0, 3].flatMap(behind => [1, 2, 12].flatMap(game => [true, false].map(friends =>
+  ({ friends, who, apart, behind, game, name: 'NAME', names: 'NAMES', heard: 'HEARD', color: 'COLOR', secs: 60, n: 3, a: 10 + apart, b: 10 }))))));
+const versions = (lang, key) => [...new Set(SITUATIONS.flatMap(v => LINES[lang][key](v)))];
+const each = check => { for (const lang of ['en', 'he']) for (const key of Object.keys(LINES[lang])) for (const text of versions(lang, key)) check(text, key, lang); };
+
+test('every line has a level, and no version has a hole in it', () => {
+  assert.deepEqual(Object.keys(LEVEL).sort(), Object.keys(LINES.en).sort());
+  each((text, key, lang) => {
+    assert.ok(typeof text === 'string' && text.trim(), `${lang} ${key}`);
+    assert.doesNotMatch(text, /undefined|null|NaN|\[object/, `${lang} ${key}`);
+  });
+});
+test('a line meant for one player always says who, in every version', () => {
+  const about = { NAME: ['enter', 'stepBack', 'wait', 'tall', 'low', 'deep', 'stand', 'lean', 'fast', 'back', 'closer', 'left', 'right', 'lost',
+                         'streak', 'lead', 'first', 'away', 'strayed', 'win'],
+                  NAMES: ['ready'], HEARD: ['checkName', 'hello', 'newName', 'renamed', 'saved', 'photoCome', 'photoAgain'], COLOR: ['colorIs', 'taken', 'whoPlays'] };
+  for (const [word, keys] of Object.entries(about)) for (const key of keys) for (const lang of ['en', 'he'])
+    for (const text of versions(lang, key)) assert.ok(text.includes(word), `${lang} ${key}: ${text}`);
+});
+test('results always include both scores', () => {
+  for (const lang of ['en', 'he']) for (const apart of [1, 4]) for (const behind of [0, 3])
+    for (const text of [LINES[lang].win({ name: 'NAME', a: 20 + apart, b: 20, behind })].flat()) assert.ok(text.includes(20 + apart) && / 20\b/.test(text), text);
+});
+
+// The words a line teaches, and so must contain. Players have only their voice to answer with.
+const TEACHES = { ready: ['start'], sayStart: ['start'], paused: ['resume', 'stop'], more: ['again'], whoPlays: ['guest'],
+                  photoCome: ['skip'], photoAgain: ['skip'], photoPick: ['first', 'second', 'third'] };
+// Command words that cannot be avoided: said at a moment when nobody could mean them, or they are the plain word for it.
+const TOLERATED = { go: ['start'], stepBack: ['back'], back: ['back'], checkName: ['yes'], photoKept: ['yes'], measured: [60], soon: [60], sudden: [60], length: [60] };
+const inside = (text, lang) => {
+  const say = s => ` ${s.toLowerCase().replace(/[^\p{L}\p{N}' ]/gu, ' ').replace(/\s+/g, ' ')} `;
+  return Object.entries(PHRASES).filter(([, ways]) => ways[lang].some(way => say(text).includes(say(way)))).map(([what]) => what);
+};
+test('choosing a photo names as many numbers as there are photos', () => {
+  const numbers = (lang, n) => inside(LINES[lang].photoPick({ n }), lang).filter(what => ['first', 'second', 'third'].includes(what));
+  for (const lang of ['en', 'he']){
+    assert.deepEqual(numbers(lang, 2), ['first', 'second']); assert.deepEqual(numbers(lang, 1), []);
+    assert.deepEqual(inside(LINES[lang].photoPick({ n: 1 }), lang).sort(), ['again', 'yes']);
+  }
+});
+test('friends are greeted by name, but only before their first game', () => {
+  for (const [lang, hello] of [['en', /^Hi NAMES/], ['he', /^היי NAMES/]]){
+    const ready = vars => LINES[lang].ready({ names: 'NAMES', ...vars });
+    assert.match(ready({ game: 1, friends: true }), hello);
+    assert.doesNotMatch(ready({ game: 1, friends: false }), hello); assert.doesNotMatch(ready({ game: 2, friends: true }), hello);
+  }
+});
+test('every question and instruction names the exact words the game listens for', () => {
+  for (const [key, words] of Object.entries(TEACHES)) for (const lang of ['en', 'he'])
+    for (const text of versions(lang, key)) for (const what of words) assert.ok(inside(text, lang).includes(what), `${lang} ${key} should say ${what}: ${text}`);
+});
+test('no other line contains a command, so the game cannot order itself around', () => {
+  each((text, key, lang) => {
+    // numbers only mean something while choosing a photo
+    const fine = [...TEACHES[key] ?? [], ...key.startsWith('photo') ? [] : ['first', 'second', 'third'], ...TOLERATED[key] ?? []].map(String);
+    assert.deepEqual(inside(text, lang).filter(what => !fine.includes(what)), [], `${lang} ${key}: ${text}`);
+  });
+});
+test('spoken Hebrew never has to choose between a man and a woman', () => {
+  // these look the same for both on screen, but the voice has to pick one
+  const gendered = /(^|[^א-ת])(אותך|שלך|לך|אתה|איתך|בשבילך|ממך|עליך|אליך|רואה)(?![א-ת])/;
+  for (const key of Object.keys(LINES.he)) for (const text of versions('he', key)) assert.doesNotMatch(text, gendered, key);
+});
+test('corrections are short enough for the middle of a squat', () => {
+  for (const lang of ['en', 'he']) for (const key of ['low', 'deep', 'stand', 'lean', 'fast', 'back', 'closer', 'left', 'right', 'lost'])
+    for (const text of versions(lang, key)) assert.ok(text.replace('NAME', '').trim().split(/\s+/).length <= 5, text);
+});
+test('calm lines are spoken calmly, corrections and time calls briskly', () => {
+  const t = setup(); t.guide.say('low', { who: 0 }); t.finish(); t.guide.say('ready', {}); t.finish(); t.guide.say('count', { n: 3 });
+  const [low, ready, count] = t.said.map(u => u.rate);
+  assert.ok(ready < low && low === count && ready >= 1 && low <= 1.2);
+});
+test('lines heard every round take turns', () => {
+  for (const lang of ['en', 'he']) for (const [key, vars] of [['win', { who: 0, a: 14, b: 9 }], ['lead', { who: 0 }], ['streak', { who: 1, n: 5 }], ['more', {}], ['low', { who: 0 }]]){
+    const t = setup(lang), many = [LINES[lang][key]({ name: '', ...vars })].flat().length;
+    assert.ok(many > 1, key);
+    for (let i = 0; i < many; i++){ assert.ok(t.guide.say(key, vars)); t.finish(); t.wait(20000); }
+    assert.equal(new Set(t.texts()).size, many, `${lang} ${key}`);
+  }
+});
+test('reacts to what happened, and only then', () => {
+  const said = (key, vars) => [LINES.en[key]({ name: 'Blue', ...vars })].flat().join(' ');
+  assert.match(said('win', { a: 12, b: 11 }), /by one/); assert.doesNotMatch(said('win', { a: 14, b: 9 }), /by one|comeback/);
+  assert.match(said('win', { a: 14, b: 12, behind: 3 }), /comeback/);
+  assert.match(said('ten', { apart: 0 }), /all even/); assert.equal(said('ten', { apart: 5 }), 'Ten seconds.'); assert.equal(said('ten', {}), 'Ten seconds.');
+  assert.match(said('ready', { game: 1, names: 'Blue and Yellow' }), /both hands/); assert.match(said('ready', { game: 3, names: 'Blue and Yellow' }), /^Game 3/);
+});
+test('the better installed voice wins, on Mac and on Windows', () => {
+  const best = (lang, ...names) => pickVoice(names.map(n => voice(n, lang === 'he' ? 'he-IL' : 'en-US')), lang).name;
+  assert.equal(best('he', 'Carmit', 'Carmit (Enhanced)'), 'Carmit (Enhanced)');
+  assert.equal(best('en', 'Samantha', 'Zoe (Enhanced)', 'Ava (Premium)'), 'Ava (Premium)');
+  assert.equal(best('en', 'Albert', 'Eddy (English (United States))', 'Grandma (English (United States))', 'Samantha'), 'Samantha');
+  assert.equal(best('en', 'Microsoft David - English (United States)', 'Microsoft Zira - English (United States)'), 'Microsoft Zira - English (United States)');
+  assert.equal(best('he', 'Microsoft Asaf - Hebrew (Israel)'), 'Microsoft Asaf - Hebrew (Israel)');
+  assert.equal(best('en', 'Zarvox', 'Bad News', 'Somebody New'), 'Somebody New');          // novelty voices come last
+  assert.equal(best('en', 'Zarvox'), 'Zarvox');                                            // but are better than nothing
+  assert.equal(pickVoice([{ ...voice('Ava (Premium)', 'en-US'), localService: false }, voice('Samantha', 'en-US')], 'en').name, 'Samantha');
+});
+test('drops a line rather than saying it late', () => {
+  const t = setup();
+  t.guide.say('low', { who: 0 }); t.guide.say('deep', { who: 1 });
+  assert.equal(t.said.length, 1);
+  t.finish(); t.guide.say('deep', { who: 1 });
+  assert.equal(t.said.length, 2);
+});
+test('important lines interrupt small ones, never the other way round', () => {
+  const t = setup();
+  t.guide.say('low', { who: 0 }); t.guide.say('go');
+  assert.match(t.texts().at(-1), /Go/);
+  t.guide.say('low', { who: 1 });
+  assert.equal(t.said.length, 2);
+});
+test('does not nag: the same line to the same player waits', () => {
+  const t = setup();
+  t.guide.say('low', { who: 0 }); t.finish(); t.wait(500);
+  assert.equal(t.guide.say('low', { who: 0 }), false);
+  assert.equal(t.guide.say('low', { who: 1 }), true);
+  t.finish(); t.wait(5000);
+  assert.equal(t.guide.say('low', { who: 0 }), true);
+});
+test('a voice that never reports finishing does not silence the game', () => {
+  const t = setup();
+  t.guide.say('low', { who: 0 }); t.wait(7000);
+  assert.equal(t.guide.say('deep', { who: 0 }), true);
+});
+test('there is a quiet moment to answer in after a line', () => {
+  const t = setup(); assert.ok(t.guide.quietFor(900));
+  t.guide.say('hello', { heard: 'Dana' }); assert.ok(!t.guide.quietFor(900));
+  t.finish(); t.wait(800); assert.ok(!t.guide.quietFor(900));
+  t.wait(200); assert.ok(t.guide.quietFor(900));
+});

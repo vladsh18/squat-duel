@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="420" viewBox="0 0 800 420" fill="#ebeff3" stroke-width="3" font-family="Helvetica Neue, Arial, sans-serif" font-size="30" font-weight="500" text-anchor="middle">
+<title>Compare hip height with knee height during a squat</title>
+<defs>
+  <path id="head" d="M-8 -110 C-10 -116 -16 -120 -15 -134 C-14 -157 21 -157 23 -135 C24 -128 25 -113 20 -109 Q17 -107 9 -108 L-5 -104Z"/>
+  <path id="body" d="M-22 5 C-24 -16 -18 -37 -22 -66 Q-25 -91 -10 -100 L-13 -119 H6 L11 -99 C31 -84 24 -64 19 -48 Q15 -31 21 -6Z"/>
+  <path id="arm" d="M-9 -2 Q-6 -15 12 -11 L50 -8 Q62 -10 94 -5 L107 -6 Q124 0 116 4 L96 5 Q64 11 49 9 L9 12 Q-10 14 -9 -2"/>
+  <path id="shin" d="M30 221 Q39 205 56 220 Q63 226 53 245 L23 304 Q20 311 47 317 Q54 320 51 326 H-1 Q-4 319 4 305 L11 269 Q13 255 30 221"/>
+  <g id="points" stroke="#0d1117">
+    <circle r="7"/>
+  </g>
+</defs>
+<rect y="210" width="800" height="32" fill="#71c4ff" opacity=".12"/>
+<path d="M0 226 H800" stroke="#707983" stroke-dasharray="8 8"/>
+<g transform="translate(148 0)" fill="#9099a3">
+  <use href="#shin"/>
+  <path d="M-70 160 Q-83 186 -56 197 L38 239 Q65 240 54 215 L-31 160 Q-55 145 -70 160"/>
+  <use href="#body" transform="translate(-50 174) rotate(26)"/>
+  <use href="#head" transform="translate(-50 174) rotate(26) rotate(-26 0 -110) translate(0 -7)"/>
+  <use href="#arm" x="-13" y="96"/>
+  <g fill="#ebeff3"><use href="#points" x="-50" y="174"/><use href="#points" x="44" y="226"/></g>
+</g>
+<g transform="translate(400 0)" fill="#71c4ff">
+  <use href="#shin"/>
+  <path d="M-76 213 Q-88 248 -54 248 L46 240 Q65 229 48 212 L-46 201Z"/>
+  <use href="#body" transform="translate(-56 226) rotate(35)"/>
+  <use href="#head" transform="translate(-56 226) rotate(35) rotate(-35 0 -110) translate(0 -7)"/>
+  <use href="#arm" x="-9" y="151"/>
+  <use href="#points" x="-56" y="226"/><use href="#points" x="44" y="226"/>
+</g>
+<g transform="translate(652 0)" fill="#9099a3">
+  <use href="#shin"/>
+  <path d="M-69 262 Q-70 305 -31 289 L52 238 Q66 217 40 212 L-51 247Z"/>
+  <use href="#body" transform="translate(-46 272) rotate(42)"/>
+  <use href="#head" transform="translate(-46 272) rotate(42) rotate(-42 0 -110) translate(0 -7)"/>
+  <use href="#arm" transform="translate(12 208) rotate(-10)"/>
+  <g fill="#ebeff3"><use href="#points" x="-46" y="272"/><use href="#points" x="44" y="226"/></g>
+</g>
+<text x="148" y="380">Too high</text>
+<text x="400" y="380" fill="#71c4ff">Correct</text>
+<text x="652" y="380">Too deep</text>
+</svg>

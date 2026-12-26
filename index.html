@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' data: blob:; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; style-src 'self' 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Squat Duel</title>
+<link rel="stylesheet" href="src/style.css">
+<script type="module" src="src/main.js"></script>
+</head>
+<body data-phase="START">
+<svg width="0" height="0" aria-hidden="true" class="library">
+  <defs>
+    <g id="athlete" fill="none" stroke="currentColor" stroke-width="19" stroke-linejoin="round">
+      <ellipse cx="0" cy="0" rx="84" ry="34"/>
+    </g>
+    <symbol id="sign-go" viewBox="0 0 48 48" fill="currentColor">
+      <circle cx="24" cy="12" r="7"/>
+      <path d="M10 5V21Q10 25 16 25H32Q38 25 38 21V5" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
+      <rect x="15" y="22" width="18" height="24" rx="4"/>
+    </symbol>
+    <symbol id="sign-hand" viewBox="0 0 48 48" fill="currentColor">
+      <circle cx="24" cy="12" r="7"/>
+      <path d="M10 5V21Q10 25 16 25H32Q39 25 39 32V41" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
+      <rect x="15" y="22" width="18" height="24" rx="4"/>
+    </symbol>
+    <symbol id="sign-no" viewBox="0 0 48 48" fill="currentColor">
+      <circle cx="24" cy="9" r="7"/>
+      <path d="M6 32Q6 20 13 20L20 25ZM42 32Q42 20 35 20L28 25ZM14 46L24 37L34 46Z"/>
+      <path d="M10 40L36 18M38 40L12 18" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
+    </symbol>
+  </defs>
+</svg>
+<main id="page-start">
+  <div class="sheet">
+    <div class="opening">
+      <section class="pitch">
+        <h1></h1>
+        <p></p>
+        <ol>
+          <li></li>
+          <li id="startTip"></li>
+          <li></li>
+        </ol>
+        <div class="safety"></div>
+      </section>
+      <div class="demo" aria-hidden="true"></div>
+      <section class="board">
+        <header><b></b><span class="len"></span></header>
+        <ol></ol><p class="empty"></p>
+      </section>
+    </div>
+    <div class="actions">
+      <fieldset><legend></legend>
+        <button data-len="30"></button><button data-len="60"></button><button data-len="90"></button>
+      </fieldset>
+      <fieldset><legend></legend>
+        <button data-voice="en"></button><button data-voice="he" lang="he" dir="rtl"></button><button data-voice="off"></button>
+      </fieldset>
+      <button class="launch" id="turnOn"><span></span></button>
+    </div>
+    <div class="ways-host"><nav id="ways"><div id="mic" hidden data-state="off"><i aria-hidden="true"></i><span id="micText" role="status"></span></div></nav></div>
+    <p id="problem" role="alert"></p>
+    <p id="loading" role="status"></p>
+    <div class="foot"><div class="privacy"></div></div>
+  </div>
+</main>
+<main id="page-board">
+  <div class="sheet">
+    <h1 id="boardTitle"></h1>
+    <fieldset><legend></legend>
+      <button data-len="30"></button><button data-len="60"></button><button data-len="90"></button>
+    </fieldset>
+    <section class="board big" id="leaders">
+      <header><b></b><span class="len"></span></header>
+      <ol></ol><p class="empty"></p>
+    </section>
+    <section class="board" id="games" hidden><ol></ol><p class="empty"></p></section>
+    <div class="ways-host"></div>
+    <div class="foot"><div class="privacy"></div></div>
+  </div>
+</main>
+<div id="arena">
+  <video id="camera" playsinline muted></video>
+  <canvas id="overlay"></canvas>
+  <div id="hud">
+    <div id="colors"><strong id="colorsTitle"></strong><div id="swatches"></div><p id="colorsCalm"></p></div>
+    <div class="who-card side0" id="face1" hidden role="status"></div>
+    <div class="who-card side1" id="face2" hidden role="status"></div>
+    <div class="points side0"><div data-badge="0"></div><b id="count1">0</b><span id="cue1" role="status"></span></div>
+    <div class="timing"><b id="timeLeft" role="timer">1:00</b><span id="timeBar"></span><div id="roundInfo"></div></div>
+    <div class="points side1"><div data-badge="1"></div><b id="count2">0</b><span id="cue2" role="status"></span></div>
+    <div class="position side0" id="setup1"><div data-badge="0"></div><div id="place1" role="status"></div></div>
+    <div id="orderBox" role="status"><b id="order"></b><span id="orderMore"></span></div>
+    <div class="position side1" id="setup2"><div data-badge="1"></div><div id="place2" role="status"></div></div>
+  </div>
+  <div id="dock">
+    <div id="controls">
+      <button id="bodyLines" aria-pressed="false"></button>
+      <button id="soundOn" aria-pressed="true"></button>
+    </div>
+    <div class="ways-host"></div>
+    <p id="keyHelp"></p>
+  </div>
+  <div id="speed"></div>
+</div>
+<main id="page-result">
+  <div class="sheet">
+    <div class="finish">
+      <h1 id="verdictLine"></h1>
+      <div class="champion" aria-hidden="true"></div>
+    </div>
+    <div id="scores"></div>
+    <div class="stats">
+      <table id="missTable">
+        <thead><tr><th></th><th id="missOf1"></th><th id="missOf2"></th></tr></thead>
+        <tbody id="missRows"></tbody>
+      </table>
+      <section class="board">
+        <header><b></b><span class="len"></span></header>
+        <ol></ol><p class="empty"></p>
+      </section>
+    </div>
+    <div class="actions">
+      <fieldset><legend></legend>
+        <button data-len="30"></button><button data-len="60"></button><button data-len="90"></button>
+      </fieldset>
+      <button id="saveLog"></button>
+    </div>
+    <div class="ways-host"></div>
+    <div class="foot"><div class="privacy"></div></div>
+  </div>
+</main>
+<section id="shoot" hidden role="status" class="side0" data-step="come">
+  <canvas id="mirror"></canvas>
+  <div id="shootSign"><strong id="shootTitle"></strong><span id="shootHow"></span></div>
+  <div id="shots"></div>
+  <div id="filled" aria-hidden="true">
+    <svg viewBox="-100 -58 200 392">
+      <defs>
+        <g id="layers">
+          <use href="#athlete"/><use href="#athlete" y="42"/>
+          <use href="#athlete" y="84"/><use href="#athlete" y="126"/>
+          <use href="#athlete" y="168"/><use href="#athlete" y="210"/>
+          <use href="#athlete" y="252"/><use href="#athlete" y="294"/>
+        </g>
+      </defs>
+      <use href="#layers" opacity=".24"/>
+      <use href="#layers" class="charge"/>
+    </svg>
+  </div>
+  <div class="ways-host"></div>
+</section>
+<section id="choose" hidden role="dialog" aria-labelledby="chooseTitle">
+  <strong id="chooseTitle" role="status"></strong><p id="chooseHow"></p>
+  <div id="saved"></div>
+  <form id="typed" hidden><input name="name" dir="auto" maxlength="16" autocomplete="off"><button></button></form>
+  <div class="answers"><div id="others"></div><div class="ways-host"></div></div>
+</section>
+<div id="hold" hidden class="side0" data-sign="go"><svg class="sign"><use></use></svg></div>
+</body>
+</html>

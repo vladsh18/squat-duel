@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="420" viewBox="0 0 800 420" fill="#ebeff3" stroke-width="3" font-family="Helvetica Neue, Arial, sans-serif" font-size="30" font-weight="500" text-anchor="middle">
+<title>Raise both arms to start, one for next, or cross them to go back</title>
+<defs>
+  <g id="torso">
+    <path d="M-16 154 L-18 177 C-23 185 -57 184 -64 199 L-50 234 Q-42 268 -48 310 H48 Q42 268 50 234 L64 199 C57 184 23 185 18 177 L16 154Z"/>
+    <path d="M-31 130 C-38 66 38 66 31 130 Q38 126 31 143 L27 146 Q23 164 9 171 Q0 175 -9 171 Q-23 164 -27 146 L-31 143 Q-38 126 -31 130"/>
+  </g>
+  <path id="up" d="M-36 187 C-59 177 -53 133 -59 101 C-61 80 -70 62 -63 47 C-57 31 -61 22 -67 35 C-70 39 -67 18 -72 14 C-78 9 -87 13 -87 24 C-88 39 -78 53 -81 71 C-91 126 -91 203 -49 238Z"/>
+  <path id="down" d="M43 203 Q60 179 72 207 Q79 224 80 261 Q87 279 84 310 H61 L52 267 L42 229Z"/>
+  <path id="cross" d="M-60 195 C-78 201 -75 249 -78 282 C-80 306 -63 310 -47 295 Q-5 254 36 219 C48 211 66 196 59 190 C54 186 44 196 36 199 C42 187 35 186 28 196 Q23 202 17 205 C-3 217 -23 228 -41 246 Q-45 250 -44 242 C-41 221 -39 188 -60 195Z"/>
+  <mask id="gaps" maskUnits="userSpaceOnUse" x="-104" y="0" width="208" height="320">
+    <rect x="-104" width="208" height="320" fill="white"/>
+    <use href="#cross" fill="black" stroke="black" transform="scale(-1 1)"/>
+    <use href="#cross" fill="black" stroke="black"/>
+  </mask>
+  <mask id="over" maskUnits="userSpaceOnUse" x="-104" y="0" width="208" height="320">
+    <rect x="-104" width="208" height="320" fill="white"/>
+    <use href="#cross" fill="black" stroke="black"/>
+  </mask>
+</defs>
+<g transform="translate(148 8)">
+  <use href="#torso"/>
+  <use href="#up" fill="#71c4ff"/>
+  <use href="#up" transform="scale(-1 1)" fill="#71c4ff"/>
+</g>
+<g transform="translate(400 8)">
+  <use href="#torso"/>
+  <use href="#down"/>
+  <use href="#up" fill="#71c4ff"/>
+</g>
+<g transform="translate(652 8)">
+  <use href="#torso" mask="url(#gaps)"/>
+  <g mask="url(#over)" fill="#71c4ff"><use href="#cross" transform="scale(-1 1)"/></g>
+  <use href="#cross" fill="#71c4ff"/>
+</g>
+<text x="148" y="380">Start</text>
+<text x="400" y="380">Next</text>
+<text x="652" y="380">Back</text>
+</svg>

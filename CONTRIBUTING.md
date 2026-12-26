@@ -1,0 +1,53 @@
+# Contributing
+
+The most useful thing you can do is play it with someone and tell me what went wrong. Different rooms, cameras, bodies and accents matter more than anything I can test alone.
+
+## Running it
+
+```bash
+npm start
+```
+
+Then open <http://localhost:8777>. There is nothing to install or build. It also works on Linux, as long as Perl is there.
+
+```bash
+npm test
+```
+
+The tests need Node 22 or newer.
+
+## When a squat is judged wrong
+
+"Save log" after a game gives you a file. This prints what happened and judges the same squats again:
+
+```bash
+npm run replay -- ~/Downloads/squat-duel-log-....json
+```
+
+You can try another depth limit on the same recording by adding `depth=0.7`. The limits are in `RULES` in `src/squat-judge.js`.
+
+## Finding your way around
+
+| | |
+|:--|:--|
+| `src/main.js` | Runs the match and the screens |
+| `src/camera.js`, `src/people.js` | Finds the two players |
+| `src/squat-judge.js`, `src/foot-spot.js` | Decides what counts |
+| `src/ears.js`, `src/commands.js`, `src/signs.js` | Voice commands and arm signs |
+| `src/words.js`, `src/guide.js` | Everything the game shows and says |
+| `src/roster.js`, `src/faces.js`, `src/booth.js` | Players, faces and photos |
+| `src/games.js`, `src/debug-log.js` | Last games and logs |
+| `src/store.js` | Saving in the browser |
+| `src/stage.js`, `src/art.js`, `src/style.css` | How it looks |
+| `src/brain-worker.js` | Runs the speech and face models |
+| `tools/` | The local servers, and the script that made the models smaller |
+
+## A few things to keep in mind
+
+- Nothing leaves the computer. No requests to other sites, no accounts, no analytics. The body tracker is Google's, and it tries to report usage back to them. The game blocks that, so if you see a blocked Google address in the browser console, that's why.
+- People stand far from the screen, so everything has to work without touching it.
+- Every text exists in English and Hebrew.
+- A face is saved only when someone gives their name.
+- Please don't add photos or recordings of real people.
+
+Your contribution will be under the [MIT License](LICENSE), like the rest.

@@ -1,0 +1,101 @@
+# Guide
+
+- [The computer blocks the start file](#the-computer-blocks-the-start-file)
+- [Setting up](#setting-up)
+- [Who is playing](#who-is-playing)
+- [During a round](#during-a-round)
+- [What you can say](#what-you-can-say)
+- [Scores and last games](#scores-and-last-games)
+- [If something goes wrong](#if-something-goes-wrong)
+
+## The computer blocks the start file
+
+This happens the first time, because the file came from the internet.
+
+**On a Mac**, you get a warning with a "Done" button. Click it (not "Move to Trash"). Then open System Settings, go to Privacy & Security, scroll down and click "Open Anyway".
+
+**On Windows**, click "More info" and then "Run anyway".
+
+A small text window opens next to the game. Leave it open while you play. Closing it stops the game.
+
+## Setting up
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="pictures/setup-dark.svg">
+  <img src="pictures/setup-light.svg" alt="Seen from above: two players next to each other, about three meters from the laptop, inside the camera's view" width="520">
+</picture>
+
+Put the computer somewhere steady, then stand next to each other, one in each half of the picture. The game measures you while you stand still for three seconds, and marks your spot with a circle on the floor.
+
+After that, don't move the camera. If you do, go back and let it measure you again.
+
+## Who is playing
+
+If the game knows your face, it says hello and moves on. If it isn't sure, it asks. If you're new, tell it your name, or say "just play" to stay anonymous.
+
+New players can take a photo for the leaderboard. Come close and smile: the game takes a few pictures, shows you the best three and you pick one. You can skip this too.
+
+Each player has a color. Say "colors" to change it.
+
+## During a round
+
+Say "start". You get a countdown, and then the clock runs.
+
+The bar next to you shows how deep you are. Go down to the check mark and stand all the way up again. When a squat doesn't count, the game tells you why:
+
+| You see | It means |
+|:--|:--|
+| Too high | Your hips didn't get down to about knee height |
+| Too deep | You went well below your knees |
+| Not fully up | You started the next one before standing up |
+| Too bent | Your upper body leaned too far forward |
+| Too fast | Nobody squats that fast |
+
+If you drift away from your circle, an arrow shows the way back. If one of you leaves the picture, the clock waits. A tie goes to 15 seconds of sudden death.
+
+## What you can say
+
+The screen always shows what works right now. You can also click it.
+
+| In English | In Hebrew | Or do this |
+|:--|:--|:--|
+| Start, Again, Continue | התחל, שוב, המשך | Raise both arms |
+| Pause | הפסקה | Raise both arms while standing |
+| Next | הבא | Raise one arm |
+| Back | חזרה | Cross your arms |
+| Yes / No | כן / לא | Raise both arms / cross your arms |
+| Players | שחקנים | |
+| Colors | צבעים | Raise one arm |
+| Leaderboard | שיאים | |
+| Last games | משחקים אחרונים | |
+| 30, 60 or 90 seconds | שלושים, שישים או תשעים שניות | |
+| English / Hebrew | אנגלית / עברית | |
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="pictures/signs-dark.svg">
+  <img src="pictures/signs-light.svg" alt="Both arms up: start. One arm up: next. Arms crossed in front of you: back" width="520">
+</picture>
+
+Speak when the game is quiet. Hold an arm sign for a second or so, until the circle fills up.
+
+On the keyboard, `Space` starts and pauses, `Esc` goes back and `M` turns off the sound.
+
+## Scores and last games
+
+The leaderboard counts wins, and then the best score for each round length. The game also remembers your last 50 games. If it mixed up who played, say "players" after the game, or fix it later under "Last games".
+
+To delete a player, click the ✕ next to their name. Their face, photo and scores are removed from the computer.
+
+Ask people before you save them, and ask a parent before you save a child.
+
+## If something goes wrong
+
+**It doesn't count my squats.** Check that the camera sees you from head to feet and that there is enough light. Loose clothes and other people in the background can confuse it.
+
+**It doesn't understand me.** Wait until the game stops talking. Music and noise make it harder, so use your arms instead.
+
+**It mixed us up.** Stay in your own half. If you swap sides, the game can too.
+
+**The voice is silent, or sounds robotic.** The game uses the voices on your computer. You can add better ones in the system settings.
+
+**The count is still wrong.** Click "Save log" after the game and [open an issue](../../../issues) with the file. It has your movements and the game's decisions, but no pictures, sound, faces or names.

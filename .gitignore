@@ -1,0 +1,5 @@
+.DS_Store
+node_modules/
+.claude/
+launch/
+squat-duel-log-*.json
