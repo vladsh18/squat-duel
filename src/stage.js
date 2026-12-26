@@ -414,14 +414,10 @@ function drawGauge(p, players, cue, now){
   ctx.translate(g.x,g.top); ctx.scale(u,u);
   box(-35,-ABOVE,70,ABOVE+BELOW+height,INK);
   ctx.save();
-  ctx.translate(over ? 12 : 0,-52);
+  ctx.translate(0,-52);
   ctx.rotate(down ? Math.PI/2 : -Math.PI/2);
-  ctx.scale(42,over ? 37 : 48); ctx.fillStyle = reached ? p.look.main : WARN; ctx.fill(stepArrow);
+  ctx.scale(42,48); ctx.fillStyle = reached ? p.look.main : WARN; ctx.fill(stepArrow);
   ctx.restore();
-  if (over){
-    ctx.strokeStyle = WARN; ctx.lineWidth = 5; ctx.beginPath();
-    ctx.moveTo(-26,-61); ctx.lineTo(-8,-43); ctx.moveTo(-26,-43); ctx.lineTo(-8,-61); ctx.stroke();
-  }
   // Offset the slider so neither the check nor the limit disappears.
   const color = p.look.main, mid = (start+end)/2;
   box(-26,-10,52,height+19,'#2a3e6a');

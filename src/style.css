@@ -23,6 +23,14 @@ button:disabled { cursor:wait; opacity:.7 }
 button:focus-visible,input:focus-visible { outline:3px solid white; outline-offset:2px; box-shadow:0 0 0 7px #164adb }
 button:hover { text-decoration:underline }
 main,#arena,#speed,#keyHelp,.position,#orderBox { display:none }
+/* always in the same corner, whatever the screen */
+#leave {
+  position:fixed; z-index:9; right:1rem; bottom:1rem; display:flex; align-items:center; gap:.5em;
+  height:max(38px,2.9rem); padding:0 .85em; border-radius:.8rem;
+  font-size:max(14px,1.3rem); background:var(--navy); color:white; box-shadow:0 0 0 2px #ffffff59;
+}
+#leave svg { width:.95em; height:.95em }
+#leave.sure { background:#ffeb49; color:var(--navy) }
 [data-phase=START] #page-start,[data-phase=RESULT] #page-result,[data-phase=BOARD] #page-board {
   display:grid; min-height:100dvh; place-items:center; padding:1rem 0;
 }

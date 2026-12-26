@@ -46,10 +46,11 @@ The bar next to you shows how deep you are. Go down to the check mark and stand 
 | You see | It means |
 |:--|:--|
 | Too high | Your hips didn't get down to about knee height |
-| Too deep | You went well below your knees |
 | Not fully up | You started the next one before standing up |
 | Too bent | Your upper body leaned too far forward |
 | Too fast | Nobody squats that fast |
+
+If you go much deeper than your knees, the squat still counts. The game just mentions that you can save your energy.
 
 If you drift away from your circle, an arrow shows the way back. If one of you leaves the picture, the clock waits. A tie goes to 15 seconds of sudden death.
 
@@ -79,6 +80,8 @@ The screen always shows what works right now. You can also click it.
 Speak when the game is quiet. Hold an arm sign for a second or so, until the circle fills up.
 
 On the keyboard, `Space` starts and pauses, `Esc` goes back and `M` turns off the sound.
+
+"Exit" in the corner turns off the camera and the microphone.
 
 ## Scores and last games
 

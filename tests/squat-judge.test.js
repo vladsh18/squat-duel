@@ -24,7 +24,7 @@ function play(steps, { shape = {}, fps = 30, lean = d => 30 * d, tweak } = {}){
     }
     from = to;
   }
-  return { good: events.filter(e => e.ok).length, bad: events.filter(e => !e.ok).map(e => e.why) };
+  return { good: events.filter(e => e.ok).length, bad: events.filter(e => !e.ok).map(e => e.why), ...(events.some(e => e.deep) && { deep: events.filter(e => e.deep).length }) };
 }
 const rep = (d = 0.95) => [[d, 700], [d, 150], [0, 700], [0, 200]];
 const reps = (n, d) => Array.from({ length: n }, () => rep(d)).flat();
@@ -38,8 +38,8 @@ test('still counts them at a slow 12 fps', () => {
 test('rejects shallow squats as too high', () => {
   assert.deepEqual(play(reps(3, 0.6)), { good: 0, bad: ['low', 'low', 'low'] });
 });
-test('rejects squats that go well below knee height', () => {
-  assert.deepEqual(play(reps(3, 1.3)), { good: 0, bad: ['deep', 'deep', 'deep'] });
+test('a squat well below knee height counts, with a hint', () => {
+  assert.deepEqual(play(reps(3, 1.3)), { good: 3, bad: [], deep: 3 });
 });
 test('counts squats on both edges of the target zone', () => {
   assert.deepEqual(play(reps(3, RULES.depth + 0.03)), { good: 3, bad: [] });

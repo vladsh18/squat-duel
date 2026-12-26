@@ -18,11 +18,11 @@ If your computer won't open the start file, see [what to do](docs/guide.md#the-c
 
 Stand next to each other, about three meters back, so the camera sees both of you from head to feet.
 
-Go down until your hips are level with your knees, then stand all the way up. Stop too early and it doesn't count. Neither does dropping all the way to the floor. Being tall or short makes no difference, because everyone is measured against their own body.
+Go down until your hips are level with your knees, then stand all the way up. Stop too early and it doesn't count. Going deeper still counts, but the game will tell you it's more than you need. Being tall or short makes no difference, because everyone is measured against their own body.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/depth-dark.svg">
-  <img src="docs/pictures/depth-light.svg" alt="Three squats from the side: hips too high, hips level with the knees, hips too deep" width="560">
+  <img src="docs/pictures/depth-light.svg" alt="Three squats from the side: hips too high doesn't count, hips level with the knees counts, going extra deep counts too" width="560">
 </picture>
 
 You run the game by talking to it, in English or Hebrew. If the music is too loud, use your arms.
@@ -45,6 +45,34 @@ Everything stays on your computer. No video, sound or faces are sent anywhere, a
 - [Contributing](CONTRIBUTING.md)
 
 This is an early version. If something doesn't work, [open an issue](../../issues). And it's a game, so stop if something hurts.
+
+## How it's built
+
+It's a web page that runs in Chrome. The start file opens it straight from your computer, with no online service behind it and nothing to compile.
+
+```mermaid
+flowchart LR
+  camera([Camera]) --> body[Body tracking]
+  camera --> faces[Face recognition]
+  mic([Microphone]) --> speech[Speech recognition]
+  body --> judge[Squat judge]
+  judge --> game[The game]
+  faces --> game
+  speech --> game
+  game --> screen([Screen and voice])
+  game --> saved[(Saved in your browser)]
+```
+
+| Part | Made with |
+|:--|:--|
+| The game itself | Plain JavaScript, HTML and CSS |
+| Body tracking | [MediaPipe](https://ai.google.dev/edge/mediapipe) by Google |
+| Speech recognition | [Whisper](https://github.com/openai/whisper) by OpenAI |
+| Face recognition | YuNet and SFace, from [OpenCV Zoo](https://github.com/opencv/opencv_zoo) |
+| Running the speech and face models | [ONNX Runtime Web](https://onnxruntime.ai) by Microsoft |
+| The voice | The one your computer already has |
+
+All of it is in the download, so nothing is fetched while you play. [Contributing](CONTRIBUTING.md) shows which file does what.
 
 ## License
 

@@ -31,7 +31,7 @@ const setting = {
 const t = key => WORDS[key][Number(voice === 'he')];
 const SIDE = ['side0','side1'];
 const displayName = p => p.known?.name ?? t(p.color);
-const MISSES = ['low','deep','stand','lean','fast'];
+const MISSES = ['low','stand','lean','fast'];
 let problemKey = '', loadingKey = '';
 function paintLanguage(){
   const he = voice === 'he';
@@ -54,7 +54,7 @@ function paintLanguage(){
     localize(el,he).textContent = (video.srcObject?.active ? t('live')+' · ' : '')+t('privacy');
   for (const id of ['orderBox','place1','place2','cue1','cue2','problem','loading','missTable']) localize($(id),he);
   for (const el of all('.board')) localize(el,he);
-  $('turnOn').hidden = !!tracker;
+  $('turnOn').hidden = !!tracker; paintLeave();
   $('problem').textContent = problemKey ? t(problemKey) : '';
   $('loading').textContent = loadingKey ? t(loadingKey) : '';
 }
@@ -71,7 +71,7 @@ class Player {
     this.standing = this.spot = null;         // learned while they stand still
     this.body = this.points = this.world = null;
     this.seen = false; this.gone = 99; this.wholeAt = -Infinity;
-    this.warn = ''; this.cue = null; this.advice = ''; this.adviceAt = 0; this.record = false;
+    this.warn = ''; this.cue = null; this.advice = ''; this.adviceAt = 0; this.deepAt = -Infinity; this.record = false;
     this.settle(); this.meet();
   }
   settle(){ this.judge.reset(); this.depth = 0; this.reached = false; }
@@ -272,10 +272,11 @@ function judge(p, now){
   const other = players[1 - p.seat], rival = other.squats, passing = p.squats === rival;
   p.squats++;
   other.behind = Math.max(other.behind, p.squats - rival);
-  p.cue = { until: now + 900 };
+  p.cue = { deep: result.deep, until: now + (result.deep ? 1400 : 900) };
   sound.play('squat', p.squats);
   if (roundSecs - played < 6.5) return;                     // the last seconds are counted out loud
   const who = p.seat, missed = MISSES.some(k => p.misses[k]);
+  if (result.deep && now - p.deepAt > 10000){ p.deepAt = now; return void guide.say('deep', { who }); }   // it counted, so not every time
   if (p.squats === rival && p.behind >= 3) guide.say('caught', { who });
   else if (p.squats % 5 === 0) guide.say('streak', { who, n: p.squats });
   else if (passing && p.squats > 2) guide.say('lead', { who });
@@ -958,7 +959,7 @@ function paintPlay(now){
     } else if (!['up','lower','deep'].includes(action)) place = t(action === 'back' ? 'stepBack' : action);
     show('place'+n,place); $('setup'+n).classList.toggle('ok',place === '✓');
     const cue = phase === 'PLAY' && !place && p.cue?.until>now ? p.cue : null;
-    show('cue'+n,!cue ? '' : cue.why ? '× '+t('not'+cue.why[0].toUpperCase()+cue.why.slice(1)) : '\u200e+1');            // the mark keeps the plus in front in Hebrew
+    show('cue'+n,!cue ? '' : cue.why ? '× '+t('not'+cue.why[0].toUpperCase()+cue.why.slice(1)) : '\u200e+1' + (cue.deep ? ' · '+t('notDeep') : ''));            // the mark keeps the plus in front in Hebrew
     $('cue'+n).classList.toggle('miss',!!cue?.why);
   });
   const left = Math.max(0,Math.ceil(roundSecs-played)), late = phase === 'PLAY' && left<=10;
@@ -1202,13 +1203,32 @@ async function open(){
   button.disabled = opening = false; say('');
 }
 // Unplugged, or taken away in the browser's settings: back to the first screen, where it can be turned on again.
-function cameraLost(){
-  note('error', { message: 'camera: gone' });
-  tracker = null; video.srcObject = null; problemKey = 'missing';
+function cameraLost(){ note('error', { message: 'camera: gone' }); cameraOff('missing'); }
+function cameraOff(problem = ''){
+  video.srcObject?.getTracks().forEach(track => track.stop());
+  tracker = null; video.srcObject = null; problemKey = problem;
   goHome(); paintLanguage(); paintListening();
 }
+// The X on every screen: camera and microphone off, back to the first screen. From there it closes the tab.
+// In the middle of a match it asks once more, because that match is not kept.
+let sureAt = -Infinity;
+function leave(){
+  if (['COUNT', 'PLAY', 'PAUSE'].includes(phase) && players.some(p => p.squats) && performance.now() - sureAt > 4000){
+    sureAt = performance.now(); if (phase === 'PLAY') pause();
+    paintLeave(); setTimeout(paintLeave, 4100); return;
+  }
+  sureAt = -Infinity;
+  if (tracker){ note('left', { phase }); cameraOff(); closeEars(); paintLeave(); return; }
+  window.close();                                            // browsers may refuse this, then say so
+  setTimeout(() => { problemKey = 'closeTab'; paintLanguage(); }, 300);
+}
+function paintLeave(){
+  const sure = performance.now() - sureAt < 4000, b = $('leave');
+  localize(b, voice === 'he'); b.classList.toggle('sure', sure); b.title = t('leave');
+  $('leaveText').textContent = t(sure ? 'sureLeave' : 'leave');
+}
 
-$('turnOn').onclick = open;
+$('turnOn').onclick = open; $('leave').onclick = leave;
 $('saveLog').onclick = saveLog;
 $('bodyLines').onclick = () => setSkeleton(!skeleton);
 $('soundOn').onclick = () => setSound(!sound.on);
@@ -1222,7 +1242,7 @@ function step(by){
   else if (ask?.shoot?.step === 'pick'){ const s = ask.shoot; s.at = (s.at + by + s.picks.length) % s.picks.length; paintShoot(); }
 }
 const KEYS = {
-  s: () => setSkeleton(!skeleton), m: () => setSound(!sound.on), l: saveLog, c: newDuel,
+  q: leave, s: () => setSkeleton(!skeleton), m: () => setSound(!sound.on), l: saveLog, c: newDuel,
   p: () => phase === 'PAUSE' ? goOn() : ORDERS[phase].pause?.(),
   e: () => { if (phase === 'PLAY' || phase === 'PAUSE') finish(); },
   escape: () => act('back'), b: () => act('back'), t: () => { if (!ask) ORDERS[phase].board?.(); },
