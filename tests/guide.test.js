@@ -68,7 +68,7 @@ test('every line has a level, and no version has a hole in it', () => {
 test('a line meant for one player always says who, in every version', () => {
   const about = { NAME: ['enter', 'stepBack', 'wait', 'tall', 'low', 'deep', 'stand', 'lean', 'fast', 'back', 'closer', 'left', 'right', 'lost',
                          'streak', 'lead', 'first', 'away', 'strayed', 'win'],
-                  NAMES: ['ready'], HEARD: ['checkName', 'hello', 'newName', 'renamed', 'saved', 'photoCome', 'photoAgain'], COLOR: ['colorIs', 'taken', 'whoPlays'] };
+                  NAMES: ['ready'], HEARD: ['checkName', 'hello', 'newName', 'renamed', 'saved', 'photoCome', 'photoAgain'], COLOR: ['colorIs', 'taken', 'whoPlays', 'justPlay'] };
   for (const [word, keys] of Object.entries(about)) for (const key of keys) for (const lang of ['en', 'he'])
     for (const text of versions(lang, key)) assert.ok(text.includes(word), `${lang} ${key}: ${text}`);
 });
@@ -219,15 +219,19 @@ test('an urgent line never waits long, also when the voice does not say where th
 });
 test('when someone already did it, the voice ends with the sentence it is in', () => {
   const t = setup(), text = () => t.said[0].text;
-  t.guide.say('whoPlays', { color: 'blue' }); t.word(6); t.guide.enough(); t.guide.say('justPlay');
+  t.guide.say('whoPlays', { color: 'blue' }); t.word(6); t.guide.enough(); t.guide.say('justPlay', { color: 'Blue' });
   t.word(text().indexOf('playing')); assert.ok(!t.said[0].cut);
   t.word(text().indexOf('Say')); assert.ok(t.said[0].cut);
-  t.wait(BREATH); assert.equal(t.texts().at(-1), "Sure, let's play.");
+  t.wait(BREATH); assert.match(t.texts().at(-1), /^Blue/);
 });
-test('coming close for the photo ends the invitation to come close', () => {
+test('the photos being ready ends the invitation to come close', () => {
   const t = setup(), text = () => t.said[0].text;
-  t.guide.say('photoCome', { heard: 'Dana' }); t.guide.say('photoSmile');
-  t.word(text().indexOf('Or say')); t.wait(BREATH); assert.match(t.texts().at(-1), /smile\.$/); assert.ok(t.said[0].cut);
+  t.guide.say('photoCome', { heard: 'Dana' }); t.guide.say('photoPick', { n: 3 });
+  t.word(text().indexOf('Or say')); t.wait(BREATH); assert.match(t.texts().at(-1), /Which one/); assert.ok(t.said[0].cut);
+});
+test('giving a name is optional, and playing without one can be changed later', () => {
+  assert.match(versions('en', 'whoPlays')[0], /if you like/); assert.match(versions('he', 'whoPlays')[0], /אפשר/);
+  assert.match(versions('en', 'justPlay')[0], /name later/); assert.match(versions('he', 'justPlay')[0], /שם אחר כך/);
 });
 test('nothing small starts when it would run into the countdown', () => {
   const t = setup(); t.guide.due = 10000 + 1000;
@@ -301,7 +305,7 @@ test('an urgent line stops the recording, and the rest of the old line never com
   assert.deepEqual(r.played, ['Blue', 'stopped', 'Go']); r.end(); t.wait(1000); assert.equal(r.played.length, 3);
 });
 test('with recordings too, a line somebody already followed ends with its sentence', () => {
-  const r = recorded("Who's playing blue", 'Say your name, or say just play'), t = setup('en', MAC, r);
+  const r = recorded("Who's playing blue", 'Say your name if you like, or say just play'), t = setup('en', MAC, r);
   t.guide.say('whoPlays', { color: 'blue' }); t.guide.enough(); r.end(); t.wait(2000);
   assert.deepEqual(r.played, ["Who's playing blue"]); assert.ok(!t.guide.talking);
 });

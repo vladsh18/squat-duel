@@ -15,7 +15,7 @@ export const LEVEL = {
   ready: 3, sayStart: 2, measured: 3, soon: 3, count: 3, go: 3, half: 3, ten: 3, sudden: 3, paused: 3, win: 3, draw: 3,
   length: 3, whoPlays: 3, whoAgain: 3, guessName: 3, askName: 3, checkName: 3, repeatName: 3, hello: 3, saved: 3, justPlay: 3,
   whoseName: 3, newName: 3, renamed: 3, more: 3,
-  photoCome: 3, photoAgain: 3, photoNear: 2, photoSmile: 3, photoPick: 3, photoSaved: 3, photoKept: 3, language: 3,
+  photoCome: 3, photoAgain: 3, photoNear: 2, photoPick: 3, photoKept: 3, language: 3,
 };
 // how long before the same player may hear the same line again, by level
 const GAP = [4000, 4000, 5000, 0];
@@ -25,7 +25,7 @@ const LONG_GAP = { sayStart: 14000, places: 12000, photoNear: 6000,   // while p
 // that finds the voice busy is dropped: whoever asked for it asks again if it is still true. Level 3 answers
 // a player, so it waits its turn. Only these cannot wait, and even they cut a line between two words.
 const URGENT = new Set(['count', 'go', 'paused', 'away', 'strayed', 'win', 'draw']);
-const ARRIVED = new Set(['photoSmile', 'photoPick']);   // these mean that the line before them worked
+const ARRIVED = 'photoPick';                         // the photos are taken, so nobody has to be told to come close
 const WORD_MS = 250;                                 // how long an urgent line waits for the word to end
 const BREATH = 700, QUICK_BREATH = 250;              // between lines: with time to listen, and while people squat
 const PATIENCE = 8000, QUICK_PATIENCE = 1000;        // a line that waited longer is not said any more
@@ -90,12 +90,12 @@ export const LINES = {
     whichColor: v => `${v.who ? 'Right' : 'Left'} side, which color?`,
     colorIs:  v => `${v.color} it is.`,
     taken:    v => `${v.color} is taken. Pick a different one.`,
-    whoPlays: v => `Who's playing ${v.color}? Say your name, or say just play.`,
+    whoPlays: v => `Who's playing ${v.color}? Say your name if you like, or say just play.`,
     whoAgain: () => "Who is it, then?",
     guessName: v => `Is that you, ${v.heard}?`,
     askName:  () => "Good to have you. What's your name?",
     hello:    v => `Hi ${v.heard}.`,
-    justPlay: () => "Sure, let's play.",
+    justPlay: v => `${v.color} it is. You can add a name later.`,
     whoseName: () => 'Whose name should I change?',
     newName:  v => `And what's the new name for ${v.heard}?`,
     renamed:  v => `Done. ${v.heard} it is.`,
@@ -106,9 +106,7 @@ export const LINES = {
     photoCome:  v => `Hi ${v.heard}! Now a picture: come up close and smile. Or say skip.`,
     photoAgain: v => `${v.heard}, come up close and smile. Or say skip.`,
     photoNear:  () => 'A bit closer.',
-    photoSmile: () => ['Perfect. Now smile.', 'Right there. Now smile.'],
     photoPick:  v => v.n > 1 ? `Nice. Which one? Say ${v.n > 2 ? 'one, two or three' : 'one or two'}.` : 'Nice. Happy with it? Say yes, or again.',
-    photoSaved: () => 'Looks great. Saved.',
     photoKept:  () => 'All right, leaving it as it is.',
     win:      v => v.a - v.b === 1 ? [`That's it! ${v.name} by one, ${v.a} to ${v.b}.`, `So close! ${v.name} by one, ${v.a} to ${v.b}.`]
       : v.behind >= 3 ? `What a comeback! ${v.name} wins, ${v.a} to ${v.b}.`
@@ -155,12 +153,12 @@ export const LINES = {
     whichColor: v => `צד ${v.who ? 'ימין' : 'שמאל'}, איזה צבע?`,
     colorIs:  v => `${v.color}, יופי.`,
     taken:    v => `${v.color} כבר תפוס. אפשר לבחור משהו אחר.`,
-    whoPlays: v => `מי משחק ב${v.color}? אומרים את השם, או בלי שם.`,
+    whoPlays: v => `מי משחק ב${v.color}? אפשר להגיד את השם, ואפשר גם בלי שם.`,
     whoAgain: () => 'אז מי זה?',
     guessName: v => `זה ${v.heard}?`,
     askName:  () => 'יופי, ומה השם?',
     hello:    v => `היי ${v.heard}.`,
-    justPlay: () => 'סבבה, משחקים ככה.',
+    justPlay: v => `${v.color}, סבבה. אפשר להוסיף שם אחר כך.`,
     whoseName: () => 'איזה שם מחליפים?',
     newName:  v => `ומה השם החדש של ${v.heard}?`,
     renamed:  v => `סידרתי. מעכשיו ${v.heard}.`,
@@ -171,9 +169,7 @@ export const LINES = {
     photoCome:  v => `היי ${v.heard}! עכשיו מתקרבים למצלמה ומחייכים. או אומרים דלג.`,
     photoAgain: v => `${v.heard}, מתקרבים למצלמה ומחייכים. או אומרים דלג.`,
     photoNear:  () => 'עוד קצת יותר קרוב.',
-    photoSmile: () => ['יופי, ועכשיו חיוך.', 'מעולה, ועכשיו חיוך.'],
     photoPick:  v => v.n > 1 ? `יפה. איזו הכי טובה? תגידו ${v.n > 2 ? 'אחת, שתיים או שלוש' : 'אחת או שתיים'}.` : 'יפה. שומרים? תגידו כן, או שוב.',
-    photoSaved: () => 'יצא יפה. שמרתי.',
     photoKept:  () => 'בסדר, נשאר כמו שהיה.',
     win:      v => v.a - v.b === 1 ? [`היה צמוד! ${v.name} במקום הראשון, ${v.a} מול ${v.b}.`, `איזה צמוד! ${v.name} במקום הראשון, ${v.a} מול ${v.b}.`]
       : v.behind >= 3 ? `איזה מהפך! ${v.name} במקום הראשון, ${v.a} מול ${v.b}.`
@@ -258,7 +254,7 @@ export class Guide {
     this.heard.set(id, now); if (MOVES.has(key)) this.moved.set(vars.who, now);
     if (urgent && !this.current || !waits){ this.next = null; this.#speak(line); return true; }
     this.next = line;
-    if (urgent) this.#cut(); else if (ARRIVED.has(key)) this.enough();
+    if (urgent) this.#cut(); else if (key === ARRIVED) this.enough();
     this.#check();
     return true;
   }
