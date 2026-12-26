@@ -13,6 +13,7 @@ import { Sound } from './sound.js';
 import { Music, LEVELS } from './music.js';
 import { Guide } from './guide.js';
 import { Coach } from './coach.js';
+import { Clips } from './clips.js';
 import { Ears } from './ears.js';
 import { Brain } from './brain.js';
 import { VIEW } from './faces.js';
@@ -93,7 +94,8 @@ const players = (new Set(chosen).size === 2 ? chosen : ['blue', 'yellow']).map((
 const seats = new Seats(), roster = new Roster(), log = new DebugLog(), logs = new Logs(), history = new Games(roster, { logs });
 const video = $('camera'), stage = new Stage($('overlay'), video), sound = new Sound(), music = new Music(() => sound.audio);
 const note = (type, data) => log.event(performance.now(), type, data);
-const guide = new Guide({ onSay: key => note('say', { key, lang: guide.lang }) });
+const clips = new Clips();                      // English is recorded. Hebrew still uses the computer's own voice
+const guide = new Guide({ recorded: clips, onSay: key => note('say', { key, lang: guide.lang }) });
 
 /* -------------------------------- match -------------------------------- */
 // START -> SETUP (measured while standing) -> WHO (until both players are known) -> READY (waits for "start")
@@ -108,7 +110,7 @@ let tracker = null, skeleton = false, fps = 0, enteredAt = 0;
 
 function enter(next){
   note('phase', { from: phase, to: next, round, reps: players.map(p => p.squats), fps: Math.round(fps) });
-  phase = next; beat = -1; enteredAt = performance.now(); goingOn = false; guide.due = Infinity; guide.forget();
+  phase = next; beat = -1; enteredAt = performance.now(); goingOn = false; guide.due = Infinity; guide.movedOn();
   guide.calm = ['SETUP', 'WHO', 'COLORS', 'READY'].includes(next) || next === 'COUNT' && !played && round === 1;
   players.forEach(p => p.hold.wait());
   document.body.dataset.phase = next;
@@ -1343,6 +1345,7 @@ setLength(Number(setting.read('len')));
 setMusic(setting.read('music') ?? 'normal', false);
 setVoice(setting.read('voice') ?? (/^(he|iw)/.test(navigator.language) ? 'he' : 'en'));
 globalThis.speechSynthesis?.addEventListener?.('voiceschanged', paintVoice);     // the list arrives late
+clips.load('en').then(paintVoice);
 document.body.dataset.phase = phase; paintColors();
 // See sw.js. The page has to load once more before the headers count, so do it before anyone starts.
 const firstLoad = () => { try { const seen = sessionStorage.getItem('sd_cores'); sessionStorage.setItem('sd_cores', '1'); return !seen; } catch { return false; } };

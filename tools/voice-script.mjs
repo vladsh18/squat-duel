@@ -18,7 +18,7 @@ export function script(lang){
         }
   add(he ? 'משחק' : 'Game');
   for (const c of Object.values(COLORS)) add(c[Number(he)]);
-  for (let n = 1; n <= HIGHEST; n++) add(String(n));
+  for (let n = 0; n <= HIGHEST; n++) add(String(n));
   return [...all.values()];
 }
 if (process.argv[1]?.endsWith('voice-script.mjs')) console.log(script(process.argv[2] ?? 'en').join('\n'));

@@ -62,7 +62,8 @@ It's a web page that runs in Chrome. The start file opens it straight from your 
 | Speech recognition | [Whisper](https://github.com/openai/whisper) by OpenAI |
 | Face recognition | YuNet and SFace, from [OpenCV Zoo](https://github.com/opencv/opencv_zoo) |
 | Running the speech and face models | [ONNX Runtime Web](https://onnxruntime.ai) by Microsoft |
-| The voice | The one your computer already has |
+| The voice in English | AI-generated with ChatGPT, and [recorded in advance](voice/README.md) |
+| Hebrew and players' names | The voice your computer already has |
 | The music | Written in code, played by the browser |
 
 All of it is in the download, so nothing is fetched while you play. [Contributing](CONTRIBUTING.md) shows which file does what.

@@ -3,6 +3,9 @@ Copyright 2026 The Squat Duel authors
 
 Our own code, drawings and texts are under the MIT License, see LICENSE.
 
+The speech in the folder "voice" is AI-generated, not a recording of a person.
+voice/README.md says how it was made.
+
 The folder "vendor" holds work by others. The MIT License above does not cover it:
 each part keeps its own license there. All of them allow use, changes and sharing.
 vendor/README.md lists every file with its version, source and checksum.
