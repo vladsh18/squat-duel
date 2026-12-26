@@ -11,6 +11,7 @@ import { WORDS, COLORS } from './words.js';
 import { Hold, signOf } from './signs.js';
 import { Sound } from './sound.js';
 import { Guide } from './guide.js';
+import { Coach } from './coach.js';
 import { Ears } from './ears.js';
 import { Brain } from './brain.js';
 import { VIEW } from './faces.js';
@@ -104,7 +105,7 @@ let tracker = null, skeleton = false, fps = 0, enteredAt = 0;
 
 function enter(next){
   note('phase', { from: phase, to: next, round, reps: players.map(p => p.squats), fps: Math.round(fps) });
-  phase = next; beat = -1; enteredAt = performance.now(); goingOn = false;
+  phase = next; beat = -1; enteredAt = performance.now(); goingOn = false; guide.due = Infinity; guide.forget();
   players.forEach(p => p.hold.wait());
   document.body.dataset.phase = next;
   if (next === 'RESULT' || next === 'BOARD') paintLanguage();
@@ -120,7 +121,7 @@ function newDuel(){
   const same = games ? players.map(({ known, guest }) => ({ known, guest, kept: true })) : [];
   players.forEach((p, i) => Object.assign((p.enter(), p), same[i]));
   guide.names = players.map(p => p.known?.name ?? null);
-  round = 1; played = 0; crouched = [false, false];
+  round = 1; played = 0; crouched = [false, false]; coach = new Coach(); invited = greeted = false;
   gameFrom = performance.now(); measureAgain(gameFrom); enter('SETUP');
 }
 function measureAgain(now){ holdSince = now; holdWorlds = [[], []]; holdFeet = [[], []]; }
@@ -131,7 +132,7 @@ function stepSetup(now){
   const left = Math.ceil((HOLD_MS - (now - holdSince)) / 1000);
   if (both && left !== beat && left > 0) sound.play('tick');
   beat = both ? left : -1;
-  coachSetup(now, both);
+  coachSetup(now);
   if (left > 0 || holdWorlds.some(w => w.length < HOLD_LOOKS)) return;
 
   const learned = holdWorlds.map(worlds => calibrate(worlds));
@@ -146,15 +147,14 @@ function proceed(now){
   if (listening === 'on' || listening === 'loading'){ sound.play('ready'); enter('READY'); }
   else countIn(now, secs);
 }
-// One thing at a time: help whoever is not in place, then ask both to hold still.
-function coachSetup(now, both){
-  if (both){
-    const low = players.find((_, i) => crouched[i]);
-    if (low) advise(low, 'tall', now); else guide.say('still');
-  } else for (const p of players) advise(p, p.inPlace(now) ? 'wait' : p.seen ? 'stepBack' : 'enter', now, 1200);
+// What to say, and mostly what not to: see coach.js.
+let coach = new Coach();
+function coachSetup(now){
+  coach.look(now, players.map(p => p.inPlace(now) ? 'ok' : p.seen ? 'cut' : 'gone'),
+    crouched.includes(true) ? crouched.indexOf(true) : null, (key, who) => guide.say(key, { who }));
 }
 
-let invited = false, invitedAt = 0;
+let invited = false, invitedAt = 0, greeted = false, reminders = 0;
 function stepReady(now){
   if (listening !== 'on' && listening !== 'loading') return countIn(now, secs);
   const lost = players.find(p => now - p.wholeAt > 1500 || p.spot.state === 'out');
@@ -167,8 +167,10 @@ function stepReady(now){
   if (players.some(p => !p.settled)){ whoSince = now; return enter('WHO'); }      // someone else stepped in
   if (!guide.quietFor(900) || speaking()) return;          // people often answer the last line right away
   if (!invited){
-    invited = guide.say('ready', { game: games + 1, friends: players.every(p => p.known) }) || guide.lang === 'off'; invitedAt = now;
-  } else if (now - invitedAt > 14000) guide.say('sayStart');
+    // the whole invitation once per game. After stepping out and back, a short one will do
+    invited = guide.say(greeted ? 'sayStart' : 'ready', { game: games + 1, friends: players.every(p => p.known) }) || guide.lang === 'off';
+    greeted ||= invited; invitedAt = now; reminders = 0;
+  } else if (now - invitedAt > 20000 * 2 ** reminders && guide.say('sayStart')){ invitedAt = now; reminders++; }
 }
 
 function countIn(now, length){
@@ -177,13 +179,17 @@ function countIn(now, length){
   const line = played ? '' : round > 1 ? 'sudden' : briefed ? 'soon' : 'measured';
   // leave time to hear the instructions before 3-2-1
   countAt = now + (guide.lang === 'off' || !line ? 0 : { measured: 5000, sudden: 3500, soon: 2500 }[line]);
-  if (line) guide.say(line, { secs: length });
   briefed = true;
   enter('COUNT');
+  if (line) guide.say(line, { secs: length });
+  guide.due = countAt; countBy = countAt + 5000;
 }
+let countBy = 0;                                           // by then it starts, also when the voice is still busy
 const countLeft = now => DUEL.countdownSecs - Math.max(0, Math.floor((now - countAt) / 1000));
 function stepCount(now){
+  if (beat < 0 && guide.talking && now < countBy) countAt = Math.max(countAt, now + 50);      // first let it finish
   if (now < countAt) return;
+  guide.due = now;                                         // from here on, only the numbers
   const n = countLeft(now);
   if (n > 0){ if (n !== beat){ beat = n; sound.play('tick'); guide.say('count', { n }); } return; }
   if (!played) roundStartSquats = players[0].squats + players[1].squats;
@@ -199,6 +205,7 @@ function stepRound(now, passed){
   if (left > 0){
     if (left === beat) return;
     beat = left;
+    guide.due = now + Math.max(0, left > 10 ? left - 10 : left - 5) * 1000;                    // advice may not run into the time calls
     if (left <= 5){ sound.play('tick'); guide.say('count', { n: left }); }
     else if (left === 10) guide.say('ten', { apart: apart() });
     else if (round === 1 && left === roundSecs / 2) guide.say('half', { apart: apart() });
@@ -210,7 +217,7 @@ function stepRound(now, passed){
     round++; played = 0; sound.play('tie'); countIn(now, DUEL.suddenSecs);
   } else finish();
 }
-function pause(){ guide.hush(); enter('PAUSE'); guide.say('paused'); }
+function pause(){ enter('PAUSE'); guide.say('paused'); }
 
 // Going on waits for both players: whoever walked off gets time to come back. Wherever they
 // then stand becomes their spot, so nobody has to find the old one.
@@ -219,7 +226,7 @@ let goingOn = false;
 function goOn(){ goingOn = true; measureAgain(performance.now()); paintListening(); }
 function stepPause(now){
   if (!goingOn) return;
-  if (!players.every(p => p.inPlace(now))){ measureAgain(now); if (!guide.talking) guide.say('places'); return; }
+  if (!players.every(p => p.inPlace(now))){ measureAgain(now); if (guide.quietFor(2500)) guide.say('places'); return; }
   if (now - holdSince < BACK_MS || holdFeet.some(f => f.length < 5)) return;
   players.forEach((p, i) => { p.spot = new FootSpot(holdFeet[i]); p.warn = ''; });
   countIn(now, roundSecs);
@@ -230,7 +237,8 @@ function stopForAway(now){
   if (!away) return false;
   const seen = now - away.wholeAt <= AWAY_MS;
   note('away', { player: away.seat, seen });
-  guide.hush(); enter('PAUSE'); guide.say(seen ? 'strayed' : 'away', { who: away.seat }); goOn();
+  const told = away.lostAt > now - 5000;                    // just heard "I can't see you"
+  enter('PAUSE'); guide.say(seen ? 'strayed' : 'away', { who: away.seat, told }); goOn();
   return true;
 }
 
@@ -292,7 +300,7 @@ function checkSpot(p, now){
 // Tracking flickers, so advice is only spoken once it has held for a moment.
 function advise(p, key, now, hold = 700){
   if (key !== p.advice){ p.advice = key; p.adviceAt = now; }
-  if (key && now - p.adviceAt >= hold) guide.say(key, { who: p.seat });
+  if (key && now - p.adviceAt >= hold && guide.say(key, { who: p.seat }) && key === 'lost') p.lostAt = now;
 }
 
 /* ------------------------------- the camera ------------------------------- */
@@ -459,6 +467,7 @@ function paintSwatches(){
   }));
 }
 function pickColor(color){
+  guide.enough();
   if (players[1 - chooser].color === color)return guide.say('taken', { color: guide.colorOf(color) });
   setColor(players[chooser], color, false); chooseColor(chooser + 1);
 }
@@ -601,7 +610,7 @@ function closeAsk(line, vars){
   if (line) guide.say(line, vars);
   if (phase === 'RESULT'){ if (toAsk.length) askWho(toAsk[0], false); else if (line) invitedMore = false; }
 }
-function endAsking(){ toAsk = []; toShoot = []; ask = null; paintAsk(); paintShoot(); }
+function endAsking(){ guide.forget(); toAsk = []; toShoot = []; ask = null; paintAsk(); paintShoot(); }
 
 function answer({ command, name }){
   const what = command?.what;
@@ -629,6 +638,7 @@ function answer({ command, name }){
 }
 function moveTo(at){ ask.at = at; sound.play('tick'); paintAsk(); }
 function take(option){
+  guide.enough();
   if (option.does) return answer({ command: { what: option.does } });
   if (ask.rename){ ask.who = option.player; return askName(); }
   const { p } = ask; seatPlayer(p, option.player);
@@ -796,6 +806,7 @@ function sameHere(){
 }
 // Voice, signs, buttons and keys all end up here.
 function act(what, who){
+  guide.enough();
   const b = document.querySelector(`#ways [data-do=${CSS.escape(what)}]`);
   b?.classList.add('used'); setTimeout(() => b?.classList.remove('used'), 600);
   sound.play('heard');

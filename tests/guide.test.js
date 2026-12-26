@@ -8,12 +8,24 @@ const MAC = [voice('Albert', 'en-US'), voice('Samantha', 'en-US'), voice('Carmit
              voice('Google US English', 'en-US', false)];
 
 function setup(lang = 'en', voices = MAC){
-  let now = 10000; const said = [];
-  const synth = { getVoices: () => voices, speak: u => said.push(u), cancel(){ said.at(-1)?.onend?.(); } };
-  const guide = new Guide({ synth, makeUtterance: text => ({ text }), clock: () => now, random: () => 0 });
+  let now = 10000; const said = [], timers = new Set();
+  const synth = { getVoices: () => voices, speak: u => said.push(u), cancel(){ const u = said.at(-1); if (u && !u.over){ u.over = u.cut = true; u.onend?.(); } } };
+  const guide = new Guide({ synth, makeUtterance: text => ({ text }), clock: () => now, random: () => 0,
+    later: (run, ms) => timers.add({ run, at: now + ms }) });
   guide.set(lang);
-  return { guide, said, texts: () => said.map(u => u.text), wait: ms => { now += ms; }, finish: () => said.at(-1).onend() };
+  const wait = ms => {                                             // the timers go off in order while time passes
+    const until = now + ms;
+    for (;;){
+      const next = [...timers].filter(t => t.at <= until).sort((a, b) => a.at - b.at)[0];
+      if (!next) break;
+      timers.delete(next); now = Math.max(now, next.at); next.run();
+    }
+    now = until;
+  };
+  return { guide, said, texts: () => said.map(u => u.text), wait, finish: () => { said.at(-1).over = true; said.at(-1).onend(); },
+    word: at => said.at(-1).onboundary?.({ charIndex: at }) };     // the voice is about to say the word that starts here
 }
+const BREATH = 1000;                                               // longer than any pause between two lines
 
 test('only ever uses voices that live on this computer', () => {
   assert.equal(pickVoice([voice('Google US English', 'en-US', false)], 'en'), null);
@@ -108,7 +120,7 @@ test('corrections are short enough for the middle of a squat', () => {
     for (const text of versions(lang, key)) assert.ok(text.replace('NAME', '').trim().split(/\s+/).length <= 5, text);
 });
 test('calm lines are spoken calmly, corrections and time calls briskly', () => {
-  const t = setup(); t.guide.say('low', { who: 0 }); t.finish(); t.guide.say('ready', {}); t.finish(); t.guide.say('count', { n: 3 });
+  const t = setup(); t.guide.say('low', { who: 0 }); t.finish(); t.wait(BREATH); t.guide.say('ready', {}); t.finish(); t.guide.say('count', { n: 3 });
   const [low, ready, count] = t.said.map(u => u.rate);
   assert.ok(ready < low && low === count && ready >= 1 && low <= 1.2);
 });
@@ -138,19 +150,89 @@ test('the better installed voice wins, on Mac and on Windows', () => {
   assert.equal(best('en', 'Zarvox'), 'Zarvox');                                            // but are better than nothing
   assert.equal(pickVoice([{ ...voice('Ava (Premium)', 'en-US'), localService: false }, voice('Samantha', 'en-US')], 'en').name, 'Samantha');
 });
-test('drops a line rather than saying it late', () => {
+test('advice is dropped rather than said late', () => {
   const t = setup();
-  t.guide.say('low', { who: 0 }); t.guide.say('deep', { who: 1 });
+  t.guide.say('low', { who: 0 }); assert.equal(t.guide.say('deep', { who: 1 }), false);
+  t.finish(); t.wait(5000);
   assert.equal(t.said.length, 1);
-  t.finish(); t.guide.say('deep', { who: 1 });
-  assert.equal(t.said.length, 2);
+  assert.equal(t.guide.say('deep', { who: 1 }), true);
 });
-test('important lines interrupt small ones, never the other way round', () => {
+test('one thought at a time: a reply waits for the line before it, then for a breath', () => {
   const t = setup();
-  t.guide.say('low', { who: 0 }); t.guide.say('go');
-  assert.match(t.texts().at(-1), /Go/);
-  t.guide.say('low', { who: 1 });
-  assert.equal(t.said.length, 2);
+  t.guide.say('hello', { heard: 'Dana' }); assert.equal(t.guide.say('whoPlays', { color: 'yellow' }), true);
+  t.wait(800); assert.deepEqual(t.texts(), ['Hi Dana.']); assert.ok(!t.said[0].cut);
+  t.finish(); t.wait(300); assert.equal(t.said.length, 1);
+  t.wait(BREATH); assert.match(t.texts()[1], /yellow/);
+});
+test('the game counts as talking until a waiting line is out, so nobody answers into it', () => {
+  const t = setup();
+  t.guide.say('hello', { heard: 'Dana' }); t.guide.say('whoPlays', { color: 'yellow' });
+  t.finish(); t.wait(500); assert.ok(t.guide.talking); assert.ok(!t.guide.quietFor(0));
+});
+test('of two waiting lines only the newer one is still true', () => {
+  const t = setup();
+  t.guide.say('whoPlays', { color: 'blue' }); t.guide.say('hello', { heard: 'Dana' }); t.guide.say('whoPlays', { color: 'yellow' });
+  t.finish(); t.wait(BREATH); t.finish(); t.wait(BREATH);
+  assert.equal(t.said.length, 2); assert.match(t.texts()[1], /yellow/);
+});
+test('a waiting line is forgotten when the game moves on, and can be said again later', () => {
+  const t = setup();
+  t.guide.say('hello', { heard: 'Dana' }); t.guide.say('checkName', { heard: 'Dana' }); t.guide.forget();
+  t.finish(); t.wait(3000); assert.equal(t.said.length, 1); assert.ok(!t.guide.talking);
+  assert.equal(t.guide.say('checkName', { heard: 'Dana' }), true); assert.equal(t.said.length, 2);
+});
+test('advice also leaves a breath after the line before it', () => {
+  const t = setup();
+  t.guide.say('colorIs', { color: 'Green' }); t.finish(); t.wait(200);
+  assert.equal(t.guide.say('still'), false); t.wait(BREATH); assert.equal(t.guide.say('still'), true);
+});
+test('only the count, go, a stopped clock and the end may cut a line', () => {
+  const cuts = Object.keys(LEVEL).filter(key => {
+    const t = setup(); t.guide.say('whoPlays', { color: 'blue' }); t.guide.say(key, { who: 0, n: 3, a: 5, b: 3, secs: 60 }); t.wait(600);
+    return t.said[0].cut;
+  });
+  assert.deepEqual(cuts.sort(), ['away', 'count', 'draw', 'go', 'paused', 'strayed', 'win']);
+});
+test('a line is cut between two words, not inside one', () => {
+  const t = setup();
+  t.guide.say('whoPlays', { color: 'blue' }); t.word(0); t.guide.say('go');
+  assert.ok(!t.said[0].cut); t.wait(100); t.word(6);
+  assert.ok(t.said[0].cut); assert.equal(t.texts().at(-1), 'Go!');
+});
+test('a line that is about to end gets to end, and the urgent one follows at once', () => {
+  const t = setup();
+  t.guide.say('low', { who: 0 }); t.guide.say('go'); t.wait(150); t.finish(); t.wait(0);
+  assert.ok(!t.said[0].cut); assert.equal(t.texts().at(-1), 'Go!');
+});
+test('an urgent line never waits long, also when the voice does not say where the words are', () => {
+  const t = setup();
+  t.guide.say('whoPlays', { color: 'blue' }); t.guide.say('go'); t.wait(300);
+  assert.equal(t.texts().at(-1), 'Go!');
+  t.guide.say('low', { who: 1 }); assert.equal(t.said.length, 2);
+});
+test('when someone already did it, the voice ends with the sentence it is in', () => {
+  const t = setup(), text = () => t.said[0].text;
+  t.guide.say('whoPlays', { color: 'blue' }); t.word(6); t.guide.enough(); t.guide.say('justPlay');
+  t.word(text().indexOf('playing')); assert.ok(!t.said[0].cut);
+  t.word(text().indexOf('Say')); assert.ok(t.said[0].cut);
+  t.wait(BREATH); assert.equal(t.texts().at(-1), "Sure, let's play.");
+});
+test('coming close for the photo ends the invitation to come close', () => {
+  const t = setup(), text = () => t.said[0].text;
+  t.guide.say('photoCome', { heard: 'Dana' }); t.guide.say('photoSmile');
+  t.word(text().indexOf('Or say')); t.wait(BREATH); assert.match(t.texts().at(-1), /smile\.$/); assert.ok(t.said[0].cut);
+});
+test('nothing small starts when it would run into the countdown', () => {
+  const t = setup(); t.guide.due = 10000 + 1000;
+  assert.equal(t.guide.say('lost', { who: 0 }), false); assert.equal(t.guide.say('low', { who: 0 }), false);
+  t.guide.due = 10000 + 6000; assert.equal(t.guide.say('lost', { who: 0 }), true);
+  t.finish(); t.guide.due = 0; assert.equal(t.guide.say('count', { n: 3 }), true);
+});
+test('one player is not sent left, then right, then back in one breath', () => {
+  const t = setup();
+  t.guide.say('left', { who: 0 }); t.finish(); t.wait(2000);
+  assert.equal(t.guide.say('right', { who: 0 }), false); assert.equal(t.guide.say('right', { who: 1 }), true);
+  t.finish(); t.wait(4000); assert.equal(t.guide.say('right', { who: 0 }), true);
 });
 test('does not nag: the same line to the same player waits', () => {
   const t = setup();
@@ -162,12 +244,23 @@ test('does not nag: the same line to the same player waits', () => {
 });
 test('a voice that never reports finishing does not silence the game', () => {
   const t = setup();
-  t.guide.say('low', { who: 0 }); t.wait(7000);
+  t.guide.say('low', { who: 0 }); t.wait(8000);
   assert.equal(t.guide.say('deep', { who: 0 }), true);
+  const s = setup(); s.guide.say('low', { who: 0 }); s.guide.say('hello', { heard: 'Dana' }); s.wait(9000);
+  assert.equal(s.texts().at(-1), 'Hi Dana.');
+});
+test('switching the voice off silences it at once', () => {
+  const t = setup(); t.guide.say('whoPlays', { color: 'blue' }); t.guide.say('hello', { heard: 'Dana' }); t.guide.set('off');
+  assert.ok(t.said[0].cut); t.wait(5000); assert.equal(t.said.length, 1); assert.ok(!t.guide.talking);
 });
 test('there is a quiet moment to answer in after a line', () => {
   const t = setup(); assert.ok(t.guide.quietFor(900));
   t.guide.say('hello', { heard: 'Dana' }); assert.ok(!t.guide.quietFor(900));
   t.finish(); t.wait(800); assert.ok(!t.guide.quietFor(900));
   t.wait(200); assert.ok(t.guide.quietFor(900));
+});
+test('after "I can\'t see you", only the news that the clock stopped is new', () => {
+  for (const [lang, name] of [['en', 'NAME'], ['he', 'NAME']]){
+    assert.ok(LINES[lang].away({ name }).includes(name)); assert.ok(!LINES[lang].away({ name, told: true }).includes(name));
+  }
 });
