@@ -117,8 +117,14 @@ test('spoken Hebrew never has to choose between a man and a woman', () => {
   for (const key of Object.keys(LINES.he)) for (const text of versions('he', key)) assert.doesNotMatch(text, gendered, key);
 });
 test('corrections are short enough for the middle of a squat', () => {
-  for (const lang of ['en', 'he']) for (const key of ['low', 'deep', 'stand', 'lean', 'fast', 'back', 'closer', 'left', 'right', 'lost'])
+  for (const lang of ['en', 'he']) for (const key of ['low', 'stand', 'lean', 'fast', 'back', 'closer', 'left', 'right', 'lost'])
     for (const text of versions(lang, key)) assert.ok(text.replace('NAME', '').trim().split(/\s+/).length <= 5, text);
+});
+test('a very deep squat counts, so the line says that first and only then gives a tip', () => {
+  const counts = { en: /^NAME, that counts\./, he: /^NAME, זה נחשב\./ };
+  for (const lang of ['en', 'he']) for (const text of versions(lang, 'deep')){
+    assert.match(text, counts[lang]); assert.ok(text.split(/\s+/).length <= 8, text);
+  }
 });
 test('calm lines are spoken calmly, corrections and time calls briskly', () => {
   const t = setup(); t.guide.say('low', { who: 0 }); t.finish(); t.wait(BREATH); t.guide.say('ready', {}); t.finish(); t.guide.say('count', { n: 3 });
