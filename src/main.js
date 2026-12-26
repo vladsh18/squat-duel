@@ -10,6 +10,7 @@ import { PALETTE } from './palette.js';
 import { WORDS, COLORS } from './words.js';
 import { Hold, signOf } from './signs.js';
 import { Sound } from './sound.js';
+import { Music, LEVELS } from './music.js';
 import { Guide } from './guide.js';
 import { Ears } from './ears.js';
 import { Brain } from './brain.js';
@@ -43,6 +44,7 @@ function paintLanguage(){
     '.pitch li:last-child':'rep', '.safety':'safety', '.board header b':'board', '#boardTitle':'board', '.board .empty':'nobody',
     'fieldset:has([data-len]) legend':'length', 'fieldset:has([data-voice]) legend':'voice',
     '[data-voice=en]':'en', '[data-voice=he]':'he', '[data-voice=off]':'mute',
+    'fieldset:has([data-music]) legend':'music', '[data-music=off]':'musicOff', '[data-music=low]':'musicLow', '[data-music=normal]':'musicNormal',
     '#turnOn span':'camera', '#bodyLines':'lines', '#soundOn':'audio',
     '#keyHelp':'help', '#missTable th:first-child':'misses', '#saveLog':'save',
   };
@@ -54,6 +56,7 @@ function paintLanguage(){
     localize(el,he).textContent = (video.srcObject?.active ? t('live')+' · ' : '')+t('privacy');
   for (const id of ['orderBox','place1','place2','cue1','cue2','problem','loading','missTable']) localize($(id),he);
   for (const el of all('.board')) localize(el,he);
+  localize($('musicOn'),he).textContent = musicNow();
   $('turnOn').hidden = !!tracker; paintLeave();
   $('problem').textContent = problemKey ? t(problemKey) : '';
   $('loading').textContent = loadingKey ? t(loadingKey) : '';
@@ -87,7 +90,7 @@ class Player {
 const chosen = (setting.read('colors') ?? '').split(',').filter(c => PALETTE[c]);
 const players = (new Set(chosen).size === 2 ? chosen : ['blue', 'yellow']).map((color, seat) => new Player(seat, color));
 const seats = new Seats(), roster = new Roster(), log = new DebugLog(), logs = new Logs(), history = new Games(roster, { logs });
-const video = $('camera'), stage = new Stage($('overlay'), video), sound = new Sound();
+const video = $('camera'), stage = new Stage($('overlay'), video), sound = new Sound(), music = new Music(() => sound.audio);
 const note = (type, data) => log.event(performance.now(), type, data);
 const guide = new Guide({ onSay: key => note('say', { key, lang: guide.lang }) });
 
@@ -110,7 +113,7 @@ function enter(next){
   if (next === 'RESULT' || next === 'BOARD') paintLanguage();
   if (next === 'BOARD') paintBoards();
   setTimeout(keepLog, 100);
-  paintListening();
+  paintListening(); tellMusic();
 }
 function newDuel(){
   if (!tracker) return;
@@ -478,7 +481,7 @@ function tick(now){
     paintPlay(now);
   } else if (freshPicture && stage.frame()){ freshPicture = false; watchSigns(now); }
   if (phase === 'RESULT' || phase === 'BOARD' || ask?.shoot) stepAsk(now);
-  paintHold(now); paintWaiting();
+  paintHold(now); paintWaiting(); tellMusic();
   paintLevel();
 }
 
@@ -810,6 +813,9 @@ for (const now of ['START', 'SETUP', 'READY', 'RESULT', 'BOARD']){
   ORDERS[now].english = () => { setVoice('en'); guide.say('language'); };
   ORDERS[now].hebrew = () => { setVoice('he'); guide.say('language'); };
 }
+// not during a round: there, every extra phrase makes "pause" harder to hear
+for (const now of ['START', 'SETUP', 'READY', 'PAUSE', 'RESULT', 'BOARD'])
+  Object.assign(ORDERS[now], { noMusic: () => setMusic('off'), softMusic: () => setMusic('low'), music: () => setMusic('normal') });
 // where a question stands, to notice when it moved on while someone was speaking
 const stand = () => ask?.shoot ? ask.shoot.step + ask.shoot.own : ask ? ask.step + (ask.heard ?? '') : null;
 let ears = null, hearing = false;
@@ -865,7 +871,7 @@ async function openEars(){
     wakeModels();
     const threads = await brain.ask('loadEars');
     if (mine !== change || ears) return;
-    ears = new Ears({ onSpeech: hear, deaf: () => guide.talking });
+    ears = new Ears({ onSpeech: hear, deaf: () => guide.talking, music: () => music.playing });
     await ears.open(mic);
     if (mine !== change) return;
     note('mic', { ready: true, threads, ms: brain.lastMs });
@@ -910,6 +916,19 @@ function setSound(on){
   $('soundOn').setAttribute('aria-pressed', String(on));
   setVoice(voice); if (on && tracker) sound.wake().then(() => sound.play('heard'));
 }
+// Its own setting, apart from the sounds: off, low or normal. Outside a round, one bar shows how loud that is.
+let musicShown = 0;
+const musicNow = () => t('music') + ': ' + t('music' + music.level[0].toUpperCase() + music.level.slice(1)).toLowerCase();
+const tellMusic = () => music.follow({ phase, at: played, of: roundSecs, talking: guide.talking });
+function setMusic(level, chosen = true){
+  music.set(level);
+  for (const b of all('[data-music]')) b.setAttribute('aria-pressed', String(b.dataset.music === music.level));
+  $('musicOn').setAttribute('aria-pressed', String(music.level !== 'off')); $('musicOn').textContent = musicNow();
+  if (!chosen) return;
+  setting.write('music', music.level); musicShown = performance.now() + 2500;
+  if (!['WHO', 'COUNT', 'PLAY'].includes(phase)) sound.wake().then(() => music.taste());
+}
+const nextMusic = () => setMusic(LEVELS[(LEVELS.indexOf(music.level) + 1) % LEVELS.length]);
 function setSkeleton(on){ skeleton = on; $('bodyLines').setAttribute('aria-pressed', String(on)); }
 
 /* --------------------------------- screen --------------------------------- */
@@ -943,6 +962,7 @@ function paintPlay(now){
   else if (phase === 'READY' && both) order = t(listening === 'loading' ? 'wait' : 'ready');
   else if (phase === 'COUNT' && now<countAt) order = t(round>1 ? 'extra' : 'prep');
   else if (phase === 'PAUSE') order = t(goingOn ? 'places' : 'paused');
+  if (order && now < musicShown) more = musicNow();
   show('order', order); show('orderMore', more);
   players.forEach((p,i) => {
     paintFace(p);
@@ -1232,6 +1252,8 @@ $('turnOn').onclick = open; $('leave').onclick = leave;
 $('saveLog').onclick = saveLog;
 $('bodyLines').onclick = () => setSkeleton(!skeleton);
 $('soundOn').onclick = () => setSound(!sound.on);
+$('musicOn').onclick = nextMusic;
+for (const b of all('[data-music]')) b.onclick = () => setMusic(b.dataset.music);
 for (const b of all('[data-len]')) b.onclick = () => setLength(Number(b.dataset.len));
 for (const b of all('[data-voice]')) b.onclick = () => { setVoice(b.dataset.voice); guide.say('language'); };
 
@@ -1242,7 +1264,7 @@ function step(by){
   else if (ask?.shoot?.step === 'pick'){ const s = ask.shoot; s.at = (s.at + by + s.picks.length) % s.picks.length; paintShoot(); }
 }
 const KEYS = {
-  q: leave, s: () => setSkeleton(!skeleton), m: () => setSound(!sound.on), l: saveLog, c: newDuel,
+  q: leave, s: () => setSkeleton(!skeleton), m: () => setSound(!sound.on), u: nextMusic, l: saveLog, c: newDuel,
   p: () => phase === 'PAUSE' ? goOn() : ORDERS[phase].pause?.(),
   e: () => { if (phase === 'PLAY' || phase === 'PAUSE') finish(); },
   escape: () => act('back'), b: () => act('back'), t: () => { if (!ask) ORDERS[phase].board?.(); },
@@ -1282,6 +1304,7 @@ if (location.protocol === 'file:'){
 }
 sound.on = setting.read('sound') !== '0'; $('soundOn').setAttribute('aria-pressed', String(sound.on));
 setLength(Number(setting.read('len')));
+setMusic(setting.read('music') ?? 'normal', false);
 setVoice(setting.read('voice') ?? (/^(he|iw)/.test(navigator.language) ? 'he' : 'en'));
 globalThis.speechSynthesis?.addEventListener?.('voiceschanged', paintVoice);     // the list arrives late
 document.body.dataset.phase = phase; paintColors();
@@ -1292,7 +1315,7 @@ if (!crossOriginIsolated && isSecureContext && navigator.serviceWorker && firstL
 } else if (location.protocol !== 'file:') requestIdleCallback(wakeModels, { timeout: 500 });
 
 // for looking inside from the browser console
-window.__SD = { players, log, saveLog, roster, guide, history, logs,
+window.__SD = { players, log, saveLog, roster, guide, history, logs, music,
   state: () => ({ phase, round, left: roundSecs - played, listening, ask: ask && { seat: ask.p?.seat, step: ask.step, at: ask.at, options: ask.options?.map(o => o.player?.name ?? o.does), heard: ask.heard, photo: ask.shoot?.step, looks: ask.shoot?.booth?.looks.length },
     goingOn, chooser, ways: waysNow().map(w => w.does), players: players.map(p => ({ name: p.name, color: p.color, sign: p.hold.sign, spot: p.spot?.state, reps: p.squats, no: { ...p.misses }, depth: p.depth, seen: p.seen,
       known: !!p.known, guest: p.guest, calibrated: !!p.standing, warn: p.warn, judge: p.judge.phase, faces: p.faces.length })) }) };

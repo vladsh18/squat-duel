@@ -71,6 +71,7 @@ flowchart LR
 | Face recognition | YuNet and SFace, from [OpenCV Zoo](https://github.com/opencv/opencv_zoo) |
 | Running the speech and face models | [ONNX Runtime Web](https://onnxruntime.ai) by Microsoft |
 | The voice | The one your computer already has |
+| The music | Written in code, played by the browser |
 
 All of it is in the download, so nothing is fetched while you play. [Contributing](CONTRIBUTING.md) shows which file does what.
 

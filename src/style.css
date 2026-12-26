@@ -41,7 +41,9 @@ main,#arena,#speed,#keyHelp,.position,#orderBox { display:none }
 .demo { height:22rem; align-self:end }
 .opening:has(.board li:nth-child(4)) .demo { height:19rem }
 .demo>svg,.champion>svg { display:block; width:100%; height:100% }
-#page-start .launch { width:45.5rem; height:5.2rem; font-size:2rem; box-shadow:0 .35rem #102e95 }
+#page-start .actions { gap:1.7rem }
+#page-start fieldset { flex:none }
+#page-start .launch { width:auto; flex:1; height:5.2rem; font-size:2rem; box-shadow:0 .35rem #102e95 }
 #page-start #ways:not(:has(.main)) { background:none; border:none; padding:0 }
 #page-start #ways:not(:has(.main)) .way {
   height:3.4rem; padding:0 1.4rem; font-size:1.55rem; color:#304c91; background:none;
@@ -486,7 +488,7 @@ body:not([data-phase=START],[data-phase=RESULT],[data-phase=BOARD]) #arena { dis
   .opening:has(.board li:nth-child(4)) .demo { height:13rem }
   .opening .board :is(li,header) { height:3.4rem }
   .empty { padding:.6em .25em; gap:.65em }
-  #page-start .launch { width:100% }
+  #page-start .launch { width:100%; flex:none }
   #page-start .sheet { gap:.6rem }
   #page-start #ways:not(:has(.main)) .way { height:4.6rem }
   .big .empty { text-align:center }
