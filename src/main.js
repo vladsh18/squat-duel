@@ -61,7 +61,7 @@ function paintLanguage(){
 const WAY_BACK = { back: 'STEP BACK', closer: 'COME CLOSER', left: 'STEP LEFT', right: 'STEP RIGHT' };
 const FORGIVE_MS = 400;                      // short tracking gaps are ignored
 const HOLD_MS = 3000, HOLD_LOOKS = 15;       // standing still while the body is measured
-const LOOKS_NEEDED = 3, LOOKS_KEPT = 6;      // face samples before deciding who it is
+const LOOK_EVERY = 300, LOOKS_NEEDED = 4, LOOKS_KEPT = 6;      // ms between looks at a face, and looks before deciding who it is
 
 /* ------------------------------- players ------------------------------- */
 class Player {
@@ -400,9 +400,10 @@ function paintHold(now){
    or question starts it over. */
 const PATIENT = 12000;
 let waitFor = '', waitFrom = 0, waiting = null;
-function waited(now, what, does){
-  if (what !== waitFor || guide.talking || speaking() || players.some(p => p.hold.done > 0)){ waitFor = what; waitFrom = now; }
-  const done = Math.min(1, (now - waitFrom) / PATIENT);
+// ownVoice: the wait goes on while the game itself is talking.
+function waited(now, what, does, patient = PATIENT, ownVoice = false){
+  if (what !== waitFor || guide.talking && !ownVoice || speaking() || players.some(p => p.hold.done > 0)){ waitFor = what; waitFrom = now; }
+  const done = Math.min(1, (now - waitFrom) / patient);
   waiting = { does, done };
   return done === 1;
 }
@@ -489,7 +490,7 @@ let brain = null, eyesReady = false, noEyes = false, refused = [];
 const headshot = new OffscreenCanvas(VIEW, VIEW).getContext('2d', { willReadFrequently: true });
 function meetPlayers(now){
   if (!eyesReady || brain.busy || !['SETUP', 'WHO', 'READY'].includes(phase)) return;
-  const p = players.filter(q => q.seen && q.body.whole && now - q.faceAt > 450 && (q.faces.length < LOOKS_KEPT || !q.settled && now - q.faceAt > 1500))
+  const p = players.filter(q => q.seen && q.body.whole && now - q.faceAt > LOOK_EVERY && (q.faces.length < LOOKS_KEPT || !q.settled && now - q.faceAt > 1500))
     .sort((a, b) => a.faceAt - b.faceAt)[0];
   if (!p) return;
   p.faceAt = now;
@@ -557,7 +558,7 @@ let toAsk = [], ask = null, whoSince = 0, invitedMore = false;
 const OTHERS = 3;                                             // saved players shown at once
 const NEW = { does: 'join', word: 'newPlayer' }, GUEST = { does: 'guest', word: 'doGuest' };
 // The camera goes first: ask only after a good look, or when there is nothing to compare with.
-const puzzled = (p, now) => noEyes || !roster.players.some(q => q.faces.length) || p.faces.length >= LOOKS_KEPT || now - whoSince > (eyesReady ? 7000 : 15000);
+const puzzled = (p, now) => noEyes || !roster.players.some(q => q.faces.length) || p.faces.length >= LOOKS_KEPT || now - whoSince > (eyesReady ? 4000 : 15000);
 
 function stepWho(now){
   if (ask){ if (ask.auto && ask.p.settled && (ask.step === 'pick' || ask.guess)) return closeAsk(); return stepAsk(now); }
@@ -572,6 +573,7 @@ function changePlayers(){
   if (phase === 'RESULT') askWho(toAsk[0], false); else enter('WHO');
 }
 function askWho(p, auto){
+  if (eyesReady) wakeMind();                                  // whoever signs up now has a photo taken next
   const taken = q => auto && players[1 - p.seat].known === q;
   const guess = auto ? roster.guess(p.faces, q => taken(q) || p.denied.includes(q)) : null;
   const saved = roster.alike(p.faces).filter(q => q !== p.known && !taken(q)).map(player => ({ player }));
@@ -659,46 +661,48 @@ function leaveAsk(what){
 }
 
 /* ------------------------------- the photo -------------------------------
-   One player comes close and smiles. The best three of about 20 looks are offered
-   side by side, the best one first. Only the chosen one is saved; the others are
-   gone with the page. After signing up, and whenever someone wants a new one.    */
+   One player comes close and smiles. Pictures are taken until three are good, for
+   3 seconds at most, and offered side by side, the best one first. Only the chosen
+   one is saved; the others are gone with the page. After signing up, and whenever
+   someone wants a new one.                                                       */
+const KEEP_MS = 5000, ANSWER_MS = 2000;        // the lit photo is kept this long after it appears, and never sooner after the question
 let mind = null, toShoot = [], shots = 0;
+const wakeMind = () => mind ??= loadFaceMind().catch(problem => note('error', { message: 'photo: ' + problem.message }));
 const mirror = $('mirror').getContext('2d');
 async function shoot(p, line){
-  const s = { step: 'come', since: performance.now(), lookAt: 0, at: 0, picks: [], own: ++shots };
+  const s = { step: 'come', since: performance.now(), lookAt: 0, at: 0, done: 0, picks: [], own: ++shots };
   ask = { p, shoot: s, tries: 0 };
-  guide.say(line, { heard: p.name });
+  if (line) guide.say(line, { heard: p.name });
   paintAsk(); paintShoot(); paintListening();
-  mind ??= loadFaceMind().catch(problem => note('error', { message: 'photo: ' + problem.message }));
   s.booth = new Booth({ video, brain, faces: [...p.known.faces, ...p.faces],
-    rivals: players.filter(q => q !== p).flatMap(q => q.faces), mind: await mind });
+    rivals: players.filter(q => q !== p).flatMap(q => q.faces), mind: await wakeMind() });
 }
 function stepShoot(now){
   const { shoot: s, p } = ask, { booth } = s;
-  if (s.step === 'pick'){ if (waited(now, 'photo' + s.own + s.at, 'yes')) keepPhoto(); return; }
+  if (s.step === 'pick'){ if (waited(now, 'photo' + s.own + s.at, 'yes', KEEP_MS, true) && guide.quietFor(ANSWER_MS)) keepPhoto(); return; }
   paintMirror();
   if (s.step === 'come' && now - s.since > 15000) waiting = { does: 'skip', done: (now - s.since - 15000) / 15000 };
   if (s.step === 'come' && now - s.since > 30000){ endShoot('nobody came'); return; }
-  if (s.step === 'smile' && (booth.looks.length >= PHOTO.looks || now - s.nearAt > 10000)){
+  if (s.step === 'smile' && !booth.looks.length && now - s.nearAt > 10000) return endShoot('none good enough');     // eyes shut or cut off all along
+  if (booth?.looks.length) $('filled').style.setProperty('--done', s.done = Math.min(1, Math.max(s.done, (now - booth.looks[0].at) / PHOTO.most)));
+  if (booth?.enough(now)){
     s.picks = booth.best(); note('photo', { player: p.seat, looks: booth.looks.length, offered: s.picks.length });
-    if (!s.picks.length) return endShoot('none good enough');
     s.step = 'pick'; sound.play('ready'); guide.say('photoPick', { n: s.picks.length }); paintShoot(); paintListening(); return;
   }
-  if (!booth || s.busy || brain.busy || now - s.lookAt < 350) return;
+  if (!booth || s.busy || brain.busy || now - s.lookAt < PHOTO.every) return;
   s.busy = true; s.lookAt = now;
   booth.look(now).then(seen => {
     s.busy = false;
     if (ask?.shoot !== s) return;
     if (seen !== s.seen) note('photo', { player: p.seat, seen: s.seen = seen });
-    if (seen === 'ok' && s.step === 'come'){ s.step = 'smile'; s.nearAt = performance.now(); sound.play('reach', p.seat); guide.say('photoSmile'); paintShoot(); }
+    if (seen === 'ok' && s.step === 'come'){ s.step = 'smile'; s.nearAt = performance.now(); sound.play('reach', p.seat); paintShoot(); }
     else if (seen === 'far' && s.step === 'come' && now - s.since > 6000) guide.say('photoNear');
-    $('filled').style.setProperty('--done', Math.min(1, booth.looks.length / PHOTO.looks));
   }, problem => { note('error', { message: 'photo: ' + problem.message }); if (ask?.shoot === s) endShoot('error'); });
 }
 const NTH = ['first', 'second', 'third'];
 function judgePhoto(what){
   const { shoot: s, p } = ask, pick = NTH.indexOf(what);
-  if (what === 'again') return shoot(p, 'photoAgain');
+  if (what === 'again') return shoot(p, s.step === 'come' ? 'photoAgain' : '');       // already close: nothing to explain
   if (['skip', 'stop', 'back', 'no'].includes(what)) return endShoot('refused');
   if (s.step !== 'pick') return;
   if (s.picks[pick]) s.at = pick;
@@ -710,7 +714,8 @@ function keepPhoto(){
   const { p, shoot: s } = ask, src = s.picks[s.at];
   p.photo = { src }; if (!roster.picture(p.known, src)) note('error', { message: 'photo: not saved, storage is full' });
   note('photo', { player: p.seat, kept: s.at + 1 });
-  if (phase === 'RESULT') paintResult(); closeAsk('photoSaved');
+  sound.play('reach', p.seat); invitedMore = false;            // the sound says it is saved
+  if (phase === 'RESULT') paintResult(); closeAsk();
 }
 function endShoot(why){ note('photo', { player: ask.p.seat, ended: why }); closeAsk('photoKept'); }
 function paintMirror(){
@@ -758,7 +763,7 @@ const ORDERS = {
   PAUSE:  { resume: goOn, start: goOn, stop: leaveMatch, back: leaveMatch, again: newDuel },
   RESULT: { again: newDuel, start: newDuel, stop: goHome, back: goHome, board: openBoard, games: openGames, rename: askRename,
             players: changePlayers, stranger: changePlayers, join: changePlayers,
-            photo: () => { toShoot = eyesReady ? players.filter(p => p.known) : []; } },
+            photo: () => { toShoot = eyesReady ? players.filter(p => p.known) : []; if (toShoot.length) wakeMind(); } },
   BOARD:  { back: leaveBoard, stop: leaveBoard, board: openBoard, games: openGames, rename: askRename, next: turnPage },
 };
 // What the action bar offers now, the main thing first: [does, word, sign].

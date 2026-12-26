@@ -2,7 +2,7 @@
 // then collects looks at it. photo.js decides which are good.
 import { VIEW } from './faces.js';
 import { likeness } from './roster.js';
-import { PHOTO, best, crop, turned, weigh } from './photo.js';
+import { PHOTO, best, collect, crop, enough, turned, weigh } from './photo.js';
 
 const SAME_FACE = 0.36;                     // near and far looks at one person differ more than two near ones
 const PATCH = 96;                           // side of the face when light and sharpness are weighed
@@ -35,7 +35,7 @@ export class Booth {
       const back = side / VIEW, real = { x: x + face.x * back, y: y + face.y * back, wide: face.wide * back, high: face.high * back,
         marks: face.marks.map(([a, b]) => [x + a * back, y + b * back]) };
       if (real.high < PHOTO.high) return 'far';
-      this.looks.push({ at: now, high: real.high, ...this.#weigh(frame, real), ...this.#read(), photo: this.#cut(frame, real),
+      this.looks = collect(this.looks, { at: now, high: real.high, ...this.#weigh(frame, real), ...this.#read(), photo: this.#cut(frame, real),
         whole: real.x >= 0 && real.y - real.high * .15 >= 0 && real.x + real.wide <= w && real.y + real.high <= h });
       return 'ok';
     }
@@ -62,5 +62,6 @@ export class Booth {
     g.rotate(-tilt); draw();
     return c;
   }
+  enough(now){ return enough(this.looks, now); }
   best(){ return best(this.looks).map(l => l.photo.toDataURL('image/jpeg', .86)); }
 }
