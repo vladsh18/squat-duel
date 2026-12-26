@@ -312,3 +312,38 @@ test('with recordings too, a line somebody already followed ends with its senten
 test('a name is never joined to another word, so one recording of it fits every line', () => {
   each((text, key, lang) => { if (key !== 'whoPlays') assert.doesNotMatch(text, /[א-ת'](NAMES?|HEARD|COLOR)|(NAMES?|HEARD|COLOR)['א-ת]/, `${lang} ${key}: ${text}`); });
 });
+
+// While people get ready there is no hurry: two seconds of silence between lines.
+const calm = lang => { const t = setup(lang); t.guide.calm = true; return t; };
+test('while people get ready, two seconds pass before the next line', () => {
+  for (const lang of ['en', 'he']){
+    const t = calm(lang); t.guide.say('still'); t.guide.say('whoPlays', { color: 'Blue' }); t.finish();
+    t.wait(1900); assert.equal(t.said.length, 1); t.wait(200); assert.equal(t.said.length, 2);
+  }
+});
+test('advice while people get ready waits for the same silence', () => {
+  const t = calm(); t.guide.say('still'); t.finish();
+  t.wait(1900); assert.equal(t.guide.say('stepBack', { who: 0 }), false);
+  t.wait(200); assert.equal(t.guide.say('stepBack', { who: 0 }), true);
+});
+test('an answer to a player comes sooner, but never on the heels of the last line', () => {
+  const t = calm(); t.guide.say('still'); t.finish(); t.guide.enough(); t.guide.say('notYet');
+  t.wait(600); assert.equal(t.said.length, 1); t.wait(200); assert.equal(t.said.length, 2);
+});
+test('only the answer itself comes sooner, not what follows it', () => {
+  const t = calm(); t.guide.enough(); t.guide.say('hello', { heard: 'Dana' }); t.guide.say('whoPlays', { color: 'Yellow' }); t.finish();
+  t.wait(1900); assert.equal(t.said.length, 1); t.wait(200); assert.equal(t.said.length, 2);
+});
+test('something a player did a while ago does not hurry the next line', () => {
+  const t = calm(); t.guide.say('still'); t.guide.enough(); t.wait(500); t.guide.say('whoPlays', { color: 'Blue' }); t.finish();
+  t.wait(1900); assert.equal(t.said.length, 1);
+});
+test('during the match the pauses stay short', () => {
+  const t = setup(); t.guide.say('low', { who: 0 }); t.finish(); t.wait(300); assert.equal(t.guide.say('stand', { who: 1 }), true);
+});
+test('players are heard in the silence before the next line, but not while the voice speaks', () => {
+  const t = calm(); t.guide.say('still'); t.guide.say('whoPlays', { color: 'Blue' }); assert.ok(t.guide.aloud);
+  t.finish(); assert.ok(t.guide.aloud); t.wait(400);                 // the echo is gone
+  assert.equal(t.guide.aloud, false); assert.ok(t.guide.talking);     // still something to say, so nothing else moves on
+  t.wait(1700); assert.ok(t.guide.aloud);
+});

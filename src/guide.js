@@ -27,7 +27,9 @@ const LONG_GAP = { sayStart: 14000, places: 12000, photoNear: 6000,   // while p
 const URGENT = new Set(['count', 'go', 'paused', 'away', 'strayed', 'win', 'draw']);
 const ARRIVED = 'photoPick';                         // the photos are taken, so nobody has to be told to come close
 const WORD_MS = 250;                                 // how long an urgent line waits for the word to end
-const BREATH = 700, QUICK_BREATH = 250;              // between lines: with time to listen, and while people squat
+// Silence between two lines: while people get ready, before an answer to what one of them just said or did, and while they squat.
+const CALM_BREATH = 2000, BREATH = 700, QUICK_BREATH = 250;
+const ANSWER_MS = 50;                                // an answer is given at once, everything later is a new thought
 const PATIENCE = 8000, QUICK_PATIENCE = 1000;        // a line that waited longer is not said any more
 const MOVES = new Set(['stepBack', 'back', 'closer', 'left', 'right']), MOVE_MS = 4000;   // time to take one step before hearing about another
 const lasts = text => 300 + text.length * 75;        // about how long it takes to say
@@ -35,7 +37,6 @@ const lasts = text => 300 + text.length * 75;        // about how long it takes 
 const RELAXED = 1.05, BRISK = 1.1;
 const quick = key => LEVEL[key] < 2 || ['count', 'go', 'half', 'ten'].includes(key);
 const speedOf = key => quick(key) ? BRISK : RELAXED;
-const breathOf = key => quick(key) ? QUICK_BREATH : BREATH;
 // some voices never report that they finished: assume so after this long
 const longest = text => 2500 + text.length * 120;
 
@@ -204,13 +205,16 @@ export class Guide {
     this.due = Infinity;                                           // when a line comes that cannot wait: nothing small may run into it
     this.names = [null, null];                                     // set when a player is recognised
     this.colors = ['blue', 'yellow'];                              // everyone else is called by color
-    this.quietAt = -Infinity;
+    this.quietAt = this.askedAt = -Infinity;
+    this.calm = false;                                             // people are getting ready: no hurry
   }
   // still talking, about to, or only just finished: its echo may still be in the room
   get talking(){
     this.#release();
     return !!this.current || !!this.next || this.clock() - this.quietAt < 300;
   }
+  // The voice can be heard right now. In the silence before the next line it is the players' turn.
+  get aloud(){ this.#release(); return !!this.current || this.clock() - this.quietAt < 300; }
   // nobody spoke for a moment, so an answer to the last line had its chance
   quietFor(ms){ return !this.talking && this.clock() - this.quietAt >= ms; }
   nameOf(who){ return this.names[who] ?? this.colorOf(this.colors[who]); }
@@ -232,8 +236,9 @@ export class Guide {
     if (!this.next || URGENT.has(this.next.key)) return;
     this.heard.delete(this.next.id); this.next = null;
   }
-  // The players already did it by hand: end with this sentence instead of explaining the rest.
-  enough(){ if (this.current) this.current.enough = true; }
+  // A player just said or did something: end with this sentence instead of explaining the rest, and answer soon.
+  enough(){ this.askedAt = this.clock(); this.#end(); }
+  #end(){ if (this.current) this.current.enough = true; }
 
   // Says the line, now or right after the one being said. Returns false if it was not worth it.
   say(key, vars = {}){
@@ -242,7 +247,8 @@ export class Guide {
     if (now - (this.heard.get(id) ?? -Infinity) < (LONG_GAP[key] ?? GAP[level])) return false;
     if (MOVES.has(key) && now - (this.moved.get(vars.who) ?? -Infinity) < MOVE_MS) return false;
     this.#release();
-    const waits = this.next || !this.#rested(key), voice = this.#voice(this.lang);
+    const breath = quick(key) ? QUICK_BREATH : this.calm && now - this.askedAt > ANSWER_MS ? CALM_BREATH : BREATH;
+    const waits = this.next || !this.#rested({ key, breath }), voice = this.#voice(this.lang);
     if (!voice && !this.recorded?.has(this.lang) || !urgent && waits && (level < 3 || this.next && URGENT.has(this.next.key))) return false;
 
     const name = vars.who === undefined ? '' : this.nameOf(vars.who);
@@ -250,11 +256,12 @@ export class Guide {
     const make = LINES[this.lang][key]({ ...vars, name, names });
     if (level < 3 && now + lasts([make].flat()[0]) > this.due) return false;
     this.forget();
-    const line = { key, id, voice, text: this.#version(key, make), until: now + (quick(key) ? QUICK_PATIENCE : PATIENCE) };
+    this.askedAt = -Infinity;
+    const line = { key, id, voice, breath, text: this.#version(key, make), until: now + (quick(key) ? QUICK_PATIENCE : PATIENCE) };
     this.heard.set(id, now); if (MOVES.has(key)) this.moved.set(vars.who, now);
     if (urgent && !this.current || !waits){ this.next = null; this.#speak(line); return true; }
     this.next = line;
-    if (urgent) this.#cut(); else if (key === ARRIVED) this.enough();
+    if (urgent) this.#cut(); else if (key === ARRIVED) this.#end();
     this.#check();
     return true;
   }
@@ -296,18 +303,18 @@ export class Guide {
     this.later(() => { if (this.current === line) this.#stop(); }, WORD_MS);        // not every voice tells where the words are
   }
   // how long until this line may start
-  #rest(key){
+  #rest(line){
     const now = this.clock(), { current } = this;
     if (current) return Math.max(0, current.at + longest(current.text) - now);
-    return URGENT.has(key) ? 0 : Math.max(0, this.quietAt + breathOf(key) - now);
+    return URGENT.has(line?.key) ? 0 : Math.max(0, this.quietAt + (line?.breath ?? 0) - now);
   }
-  #rested(key){ return !this.current && this.#rest(key) === 0; }
+  #rested(line){ return !this.current && this.#rest(line) === 0; }
   #release(){
     const line = this.current;
     if (line && this.#rest() === 0) this.#finish(line, line.at + longest(line.text));      // the voice never said it was done
-    if (!this.next || !this.#rested(this.next.key)) return;
+    if (!this.next || !this.#rested(this.next)) return;
     if (this.clock() > this.next.until) return this.forget();
     const { next } = this; this.next = null; this.#speak(next);
   }
-  #check(){ if (this.next) this.later(() => { this.#release(); }, this.#rest(this.next.key)); }
+  #check(){ if (this.next) this.later(() => { this.#release(); }, this.#rest(this.next)); }
 }

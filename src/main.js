@@ -106,6 +106,7 @@ let tracker = null, skeleton = false, fps = 0, enteredAt = 0;
 function enter(next){
   note('phase', { from: phase, to: next, round, reps: players.map(p => p.squats), fps: Math.round(fps) });
   phase = next; beat = -1; enteredAt = performance.now(); goingOn = false; guide.due = Infinity; guide.forget();
+  guide.calm = ['SETUP', 'WHO', 'COLORS', 'READY'].includes(next) || next === 'COUNT' && !played && round === 1;
   players.forEach(p => p.hold.wait());
   document.body.dataset.phase = next;
   if (next === 'RESULT' || next === 'BOARD') paintLanguage();
@@ -165,7 +166,7 @@ function stepReady(now){
   }
   if (listening !== 'on') return;
   if (players.some(p => !p.settled)){ whoSince = now; return enter('WHO'); }      // someone else stepped in
-  if (!guide.quietFor(900) || speaking()) return;          // people often answer the last line right away
+  if (!guide.quietFor(2000) || speaking()) return;         // people often answer the last line right away
   if (!invited){
     // the whole invitation once per game. After stepping out and back, a short one will do
     invited = guide.say(greeted ? 'sayStart' : 'ready', { game: games + 1, friends: players.every(p => p.known) }) || guide.lang === 'off';
@@ -187,7 +188,7 @@ function countIn(now, length){
 let countBy = 0;                                           // by then it starts, also when the voice is still busy
 const countLeft = now => DUEL.countdownSecs - Math.max(0, Math.floor((now - countAt) / 1000));
 function stepCount(now){
-  if (beat < 0 && guide.talking && now < countBy) countAt = Math.max(countAt, now + 50);      // first let it finish
+  if (beat < 0 && guide.talking && now < countBy) countAt = Math.max(countAt, now + 700);     // first let it finish, and a breath
   if (now < countAt) return;
   guide.due = now;                                         // from here on, only the numbers
   const n = countLeft(now);
@@ -621,6 +622,7 @@ function closeAsk(line, vars){
 function endAsking(){ guide.forget(); toAsk = []; toShoot = []; ask = null; paintAsk(); paintShoot(); }
 
 function answer({ command, name }){
+  guide.enough();
   const what = command?.what;
   if (ask.shoot) return judgePhoto(what);
   if (what === 'stop' || what === 'back' && (ask.step === 'pick' || ask.first && ask.step === 'name')) return leaveAsk(what);
@@ -891,7 +893,7 @@ async function openEars(){
     wakeModels();
     const threads = await brain.ask('loadEars');
     if (mine !== change || ears) return;
-    ears = new Ears({ onSpeech: hear, deaf: () => guide.talking });
+    ears = new Ears({ onSpeech: hear, deaf: () => guide.aloud });
     await ears.open(mic);
     if (mine !== change) return;
     note('mic', { ready: true, threads, ms: brain.lastMs });
