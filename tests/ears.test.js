@@ -53,3 +53,22 @@ test('no face in the picture gives nothing', () => {
     for (const [k, w] of [['cls', 1], ['obj', 1], ['bbox', 4], ['kps', 10]]) out[`${k}_${cell}`] = { data: new Float32Array(n * w) };
   assert.equal(strongestFace(out), null);
 });
+// Deep music in the pretend microphone, as loud as the word that is spoken over it. A word also has high sounds.
+const beat = i => .05 * Math.sin(i * 2 * Math.PI * 130 / 16000) * (i % 9600 < 5000 ? 1 : .1), word = i => .05 * Math.sin(i * 2 * Math.PI * 300 / 16000) + .02 * Math.sin(i * 2 * Math.PI * 2300 / 16000);
+const hear = (cutter, music, words) => { let pieces = 0, talking = 0; const steps = 1500;
+  for (let s = 0; s < steps; s++){ const spoken = words.some(w => s >= w && s < w + 25);
+    if (cutter.add(Float32Array.from({ length: 320 }, (_, k) => beat(s * 320 + k) + (spoken ? word(s * 320 + k) : 0)), music)?.whole) pieces++; if (cutter.talking) talking++; }
+  return { pieces, talking: talking / steps }; };
+test('music with a beat does not pass for a person, and words over it are heard', () => {
+  assert.ok(hear(new Cutter(), false, []).talking > .3, 'without knowing about the music, it does');
+  assert.equal(hear(new Cutter(), true, []).talking, 0);
+  assert.equal(hear(new Cutter(), true, [300, 600, 900, 1200]).pieces, 4);
+});
+test('the end of the music, still in the room for a moment, does not pass for a person either', () => {
+  const cutter = new Cutter(); let talked = false;
+  for (let s = 0; s < 600; s++){
+    const left = s < 510 ? 1 : Math.exp(-(s - 510) / 12);                          // a wireless speaker is 200 ms late, then it fades
+    cutter.add(Float32Array.from({ length: 320 }, (_, k) => 4 * left * beat(s % 25 * 320 + k)), s < 500); talked ||= cutter.talking;
+  }
+  assert.ok(!talked);
+});
