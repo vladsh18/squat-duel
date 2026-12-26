@@ -31,6 +31,8 @@ main,#arena,#speed,#keyHelp,.position,#orderBox { display:none }
 }
 #leave svg { width:.95em; height:.95em }
 #leave.sure { background:#ffeb49; color:var(--navy) }
+/* on a tall screen the questions fill the bottom, so it moves to the top */
+@media (orientation:portrait) { body:has(:is(#choose,#shoot):not([hidden])) #leave { top:1rem; bottom:auto } }
 [data-phase=START] #page-start,[data-phase=RESULT] #page-result,[data-phase=BOARD] #page-board {
   display:grid; min-height:100dvh; place-items:center; padding:1rem 0;
 }
