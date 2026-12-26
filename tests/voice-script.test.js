@@ -17,3 +17,6 @@ for (const lang of ['en', 'he']) test(`${lang}: every line can be said from reco
 test('nothing is recorded twice', () => {
   for (const lang of ['en', 'he']){ const keys = script(lang).map(pieces.key); assert.equal(new Set(keys).size, keys.length); }
 });
+test('a score of zero has a recording too', () => {
+  for (const lang of ['en', 'he']) assert.ok(script(lang).includes('0'));
+});
