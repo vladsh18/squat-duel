@@ -1,4 +1,4 @@
-// The game's voice is recorded: every fixed line, the colors and the numbers. Here a sentence is
+// The game's English voice is recorded: every fixed line, the colors and the numbers. Here a sentence is
 // put together from those recordings. A player's name is left for the computer's own voice.
 
 export const SENTENCE = 260;                                      // ms of silence after a sentence

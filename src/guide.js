@@ -1,5 +1,5 @@
 // Speaks to the players, who stand too far away to read the screen.
-// The lines are recorded (see clips.js). The computer's own voice says the players' names. Only
+// English lines are recorded (see clips.js). The computer's own voice says Hebrew and all names. Only
 // voices installed on this computer are used: some browsers also offer online voices, which would
 // send the text to a server.
 
