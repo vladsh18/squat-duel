@@ -48,6 +48,7 @@ export const WORDS = {
   noRush: ['No rush.', 'בלי לחץ.'], stays: ['It stays * if you don’t choose.', 'אם לא בוחרים, נשאר *.'], keeps: ['We’ll keep number * if you don’t choose.', 'אם לא בוחרים, נשמור את תמונה *.'],
   yes: ['Did I hear that right?', 'שמעתי נכון?'], isYou: ['Is that you?', 'זיהיתי נכון?'], lookHere: ['Look at the camera', 'להסתכל למצלמה'],
   sayYours: ['Say your name, or type it.', 'אומרים את השם, או מקלידים.'],
+  forNow: ['No name? You’re * for now. You can change it later.', 'בלי שם? בינתיים השם הוא *. תמיד אפשר לשנות אחר כך.'],
   color: ['Your color?', 'איזה צבע?'],
   come: ['Come closer', 'להתקרב למצלמה'], comeHow: ['Smile for your photo', 'מצלמים תמונה לטבלה'],
   smile: ['Smile!', 'חיוך!'], smileHow: ['', ''], pick: ['Which one?', 'איזו תמונה?'], pickOne: ['Like it?', 'טוב ככה?'], photo: ['Photo', 'תמונה'],

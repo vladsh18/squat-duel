@@ -408,8 +408,8 @@ function waited(now, what, does){
   return done === 1;
 }
 function paintWaiting(){
-  for (const b of all('#ways .way')){
-    const it = waiting?.does === b.dataset.do;
+  for (const b of all('#ways .way,#others .pick')){
+    const it = !!waiting && waiting.does === (b.dataset.do ?? b.dataset.pick);
     b.classList.toggle('soon', it); if (it) b.style.setProperty('--wait', waiting.done.toFixed(4));
   }
   waiting = null;
@@ -551,7 +551,8 @@ function seatPlayer(p, player){
 
 /* ---------------------------- who is playing ----------------------------
    A face the camera knows is never asked. One it probably knows gets "Dana?".
-   Anyone else says a name, chooses a saved player, or just plays. The same panel
+   Anyone else says a name, chooses a saved player, or plays under their color: that is what
+   happens after a quiet while, or when someone says "start". The same panel
    changes players from READY and RESULT, and names from the leaderboard.
    ask: { p, step: pick | name | check, options, at, heard, guess } or { p, shoot }. */
 let toAsk = [], ask = null, whoSince = 0, invitedMore = false;
@@ -591,10 +592,14 @@ function askRename(){
 }
 function stepAsk(now){
   if (ask?.shoot) return stepShoot(now);
+  if (nameless() && !$('typed').name.value && waited(now, 'who' + ask.p.seat + ask.step + ask.at, 'guest')) return playAsColor();
   if (ask || !guide.quietFor(900) || speaking() || phase !== 'RESULT') return;    // a choice waits as long as it takes
   if (toShoot.length) return shoot(toShoot.shift(), 'photoAgain');
   if (!invitedMore && listening === 'on') invitedMore = guide.say('more');
 }
+// A new player who has not given a name yet
+const nameless = () => !!ask?.auto && !ask.guess && ['name', 'pick'].includes(ask.step);
+function playAsColor(){ const { p } = ask; seatPlayer(p, null); closeAsk('justPlay', { color: guide.colorOf(p.color) }); }
 // done with this question, on to the next one
 function closeAsk(line, vars){
   const p = ask?.p;
@@ -615,7 +620,12 @@ function answer({ command, name }){
     paintAsk(); return void guide.say(wasGuess ? 'whoAgain' : ask.step === 'name' ? 'repeatName' : ask.rename ? 'whoseName' : 'whoAgain');
   }
   if (ask.step === 'check') return what === 'yes' ? acceptName(ask.heard) : void guide.say(ask.guess ? 'guessName' : 'checkName', { heard: ask.heard });
-  if (!ask.rename && ['guest', 'no', 'skip'].includes(what)){ const { p } = ask; seatPlayer(p, null); return closeAsk('justPlay'); }
+  if (what === 'start' && nameless()){                                   // for both, unless the other one looks familiar
+    const other = players[1 - ask.p.seat], now = performance.now();
+    if (!other.settled && puzzled(other, now) && !roster.guess(other.faces, () => false)) seatPlayer(other, null);
+    return playAsColor();
+  }
+  if (!ask.rename && ['guest', 'no', 'skip'].includes(what)) return playAsColor();
   if (!ask.rename && what === 'join') return askName();
   if (ask.step === 'pick'){
     if (what === 'next') return moveTo((ask.at + 1) % ask.options.length);
@@ -822,7 +832,7 @@ async function hear(early, whole){
   hearing = true;
   const think = pcm => (naming
     ? brain.ask('name', { pcm, own: voice, lang: guide.lang === 'he' ? 'he' : 'en', known: roster.players.map(p => p.name), wrong: asking.wrong,
-        allowed: ['stop', 'back', ...asking.step === 'pick' ? ['next', ...asking.rename ? ['yes'] : ['me', 'join']] : [], ...asking.rename ? [] : ['guest']] })
+        allowed: ['stop', 'back', ...asking.step === 'pick' ? ['next', ...asking.rename ? ['yes'] : ['me', 'join']] : [], ...asking.rename ? [] : ['guest'], ...asking.auto ? ['start'] : []] })
     // "number two" sounds like "no", so choosing between photos does without it
     : asking ? brain.ask('command', { pcm, own: voice, allowed: asking.shoot?.step === 'pick' ? ['yes', 'next', 'again', 'skip', 'back', ...NTH.slice(0, asking.shoot.picks.length)]
         : ['yes', 'no', 'skip', 'again', 'stop', 'back'].filter(w => asking.shoot ? w !== 'yes' : !['skip', 'again'].includes(w)) })
@@ -1087,6 +1097,7 @@ function paintAsk(){
   $('chooseTitle').textContent = step === 'check' ? name(heard) + '?' : step === 'name' ? who ? t('instead').replace('*', name(who.name)) : ask.first ? t('who').replace('*', color) : t('whatName')
     : p ? t('who').replace('*', color) : t('whose');
   $('chooseHow').textContent = step === 'check' ? t(ask.guess ? 'isYou' : 'yes') : listening !== 'on' ? '' : step === 'name' ? t(ask.first ? 'sayYours' : 'sayName') : t(!p ? 'sayWhose' : options.length > 2 ? 'sayOrPick' : 'sayNew');
+  $('chooseLater').textContent = nameless() ? t('forNow').replace('*', t(p.color)) : '';
   const typed = $('typed'); typed.hidden = step !== 'name';
   if (step === 'name' && typed.dataset.for !== step){ typed.name.value = ''; if (listening !== 'on') setTimeout(() => typed.name.focus()); }
   typed.dataset.for = step; typed.name.placeholder = typed.name.ariaLabel = t('name'); typed.querySelector('button').textContent = t('keep');

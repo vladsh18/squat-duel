@@ -31,7 +31,9 @@ After that, don't move the camera. If you do, go back and let it measure you aga
 
 ## Who is playing
 
-If the game knows your face, it says hello and moves on. If it isn't sure, it asks. If you're new, tell it your name, or say "just play" to stay anonymous.
+If the game knows your face, it says hello and moves on. If it isn't sure, it asks. If you're new, tell it your name.
+
+You don't have to. Say "just play" or "start", or simply wait a little, and you'll play as your color, for example "Blue". You can give a name later: say "players" before or after a game. To change a saved name, say "change name" on the leaderboard or click the name there.
 
 New players can take a photo for the leaderboard. Come close and smile: the game takes a few pictures, shows you the best three and you pick one. You can skip this too.
 

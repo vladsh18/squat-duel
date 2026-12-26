@@ -33,7 +33,7 @@ You run the game by talking to it, in English or Hebrew. If the music is too lou
 | "Next" | Raise one arm |
 | "Back" | Cross your arms |
 
-Tell it your name once and it will recognize you next time. It keeps the scores, so nobody can argue about who won last week.
+Tell it your name once and it will recognize you next time. If you skip that, you play as your color, and you can add or change a name later. It keeps the scores, so nobody can argue about who won last week.
 
 ## Privacy
 
