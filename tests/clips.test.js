@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pieces } from '../src/clips.js';
+import { pieces, Clips } from '../src/clips.js';
 
 const have = (...lines) => new Map(lines.map(text => [pieces.key(text), text]));
 
@@ -27,4 +27,38 @@ test('a line without any recording is spoken live as it is written', () => {
 });
 test('Hebrew lines are found too', () => {
   assert.deepEqual(pieces('דנה, צעד אחורה.', have('דנה', 'צעד אחורה')).map(p => p.clip), ['דנה', 'צעד אחורה']);
+});
+
+// A browser's sound output, as far as the recordings need it.
+function speaker(){
+  const started = [];
+  const audio = { state: 'running', currentTime: 5, destination: {}, resume: async () => {},
+    decodeAudioData: async bytes => ({ is: Buffer.from(bytes).toString(), duration: 1 }),
+    createGain: () => ({ gain: { value: 1, setTargetAtTime(){} }, connect(to){ return to; } }),
+    createBufferSource: () => { const s = { connect(to){ return to; }, start(){ started.push(s); }, stop(at){ s.stopped = at; } }; return s; } };
+  return { audio, started };
+}
+const files = { 'he.json': JSON.stringify({ 'דנה': [0, 3], 'צעד אחורה': [3, 7] }), 'he.mp3': 'AAABBBB' };
+const fetcher = async url => { const name = String(url).split('/').at(-1), body = files[name]; return body ? new Response(body) : new Response('', { status: 404 }); };
+const settle = () => new Promise(r => setTimeout(r, 5));
+
+test('recordings of a language are there once loaded, and a missing language is simply not there', async () => {
+  const clips = new Clips({ fetch: fetcher, makeAudio: () => speaker().audio });
+  assert.ok(!clips.has('he')); await clips.load('he'); await clips.load('en'); assert.ok(clips.has('he')); assert.ok(!clips.has('en'));
+});
+test('plays exactly the bytes of that recording, and says when it is over', async () => {
+  const s = speaker(), clips = new Clips({ fetch: fetcher, makeAudio: () => s.audio }); await clips.load('he');
+  let over = 0; const [, back] = clips.pieces('דנה, צעד אחורה.', 'he'); clips.play(back.clip, () => over++); await settle();
+  assert.equal(s.started[0].buffer.is, 'BBBB'); assert.equal(over, 0); s.started[0].onended(); assert.equal(over, 1);
+});
+test('a stopped recording fades out, also when it had not started yet', async () => {
+  const s = speaker(), clips = new Clips({ fetch: fetcher, makeAudio: () => s.audio }); await clips.load('he');
+  const [{ clip }] = clips.pieces('דנה', 'he');
+  clips.play(clip, () => {})(); await settle(); assert.equal(s.started.length, 0);
+  const stop = clips.play(clip, () => {}); await settle(); stop(); assert.ok(s.started[0].stopped > 5);
+});
+test('a broken recording does not hold up the game', async () => {
+  const s = speaker(); s.audio.decodeAudioData = async () => { throw new Error('broken'); };
+  const clips = new Clips({ fetch: fetcher, makeAudio: () => s.audio }); await clips.load('he');
+  let over = 0; clips.play(clips.pieces('דנה', 'he')[0].clip, () => over++); await settle(); assert.equal(over, 1);
 });

@@ -31,3 +31,33 @@ export function pieces(text, recorded){
   });
 }
 pieces.key = text => text.trim().split(/\s+/).map(word).filter(Boolean).join(' ');
+
+// voice/he.mp3 holds all recordings one after the other, voice/he.json says which bytes are which line.
+export class Clips {
+  constructor({ fetch = (...a) => globalThis.fetch(...a), makeAudio = () => new AudioContext() } = {}){
+    Object.assign(this, { fetch, makeAudio }); this.sets = new Map(); this.loading = new Map(); this.audio = null;
+  }
+  // Without recordings the computer's own voice says everything, so a missing file is not an error.
+  load(lang){
+    if (!this.loading.has(lang)) this.loading.set(lang, this.#read(lang).catch(() => this.loading.delete(lang)));
+    return this.loading.get(lang);
+  }
+  async #read(lang){
+    const get = async name => { const reply = await this.fetch(new URL(`../voice/${name}`, import.meta.url)); if (!reply.ok) throw new Error(name); return reply; };
+    const [index, sound] = await Promise.all([get(lang + '.json').then(r => r.json()), get(lang + '.mp3').then(r => r.arrayBuffer())]);
+    this.sets.set(lang, new Map(Object.entries(index).map(([text, [from, to]]) => [text, { bytes: sound.slice(from, to), sound: null }])));
+  }
+  has(lang){ return this.sets.has(lang); }
+  pieces(text, lang){ return pieces(text, this.sets.get(lang)); }
+  // Returns how to stop it.
+  play(clip, done){
+    const audio = this.audio ??= this.makeAudio(); let stopped = false, source = null, volume = null;
+    clip.sound ??= audio.decodeAudioData(clip.bytes.slice(0));                       // decoding empties what it is given
+    Promise.all([clip.sound, audio.state === 'running' || audio.resume()]).then(([buffer]) => {
+      if (stopped) return;
+      volume = audio.createGain(); source = audio.createBufferSource(); source.buffer = buffer; source.onended = done;
+      source.connect(volume).connect(audio.destination); source.start();
+    }).catch(done);
+    return () => { stopped = true; if (!source) return; volume.gain.setTargetAtTime(0, audio.currentTime, .02); source.stop(audio.currentTime + .1); };
+  }
+}
