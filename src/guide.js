@@ -1,27 +1,42 @@
 // Speaks to the players, who stand too far away to read the screen.
-// Only voices installed on this computer are used: some browsers also offer
-// online voices, which would send the text to a server.
+// The lines are recorded (see clips.js). The computer's own voice says the players' names. Only
+// voices installed on this computer are used: some browsers also offer online voices, which would
+// send the text to a server.
 
 import { COLORS } from './words.js';
+import { SENTENCE } from './clips.js';
 
 // level: 0 nice to know, 1 correction, 2 needs action now, 3 the match itself.
 export const LEVEL = {
   streak: 0, lead: 0, first: 0, caught: 0,
   low: 1, deep: 1, stand: 1, lean: 1, fast: 1,
   enter: 2, stepBack: 2, tall: 2, still: 2, wait: 2, back: 2, closer: 2, left: 2, right: 2, lost: 2,
-  notYet: 2, places: 3, away: 3, strayed: 3, whichColor: 3, colorIs: 3, taken: 3,
+  notYet: 3, places: 3, away: 3, strayed: 3, whichColor: 3, colorIs: 3, taken: 3,
   ready: 3, sayStart: 2, measured: 3, soon: 3, count: 3, go: 3, half: 3, ten: 3, sudden: 3, paused: 3, win: 3, draw: 3,
   length: 3, whoPlays: 3, whoAgain: 3, guessName: 3, askName: 3, checkName: 3, repeatName: 3, hello: 3, saved: 3, justPlay: 3,
   whoseName: 3, newName: 3, renamed: 3, more: 3,
-  photoCome: 3, photoAgain: 3, photoNear: 2, photoSmile: 3, photoPick: 3, photoSaved: 3, photoKept: 3, language: 3,
+  photoCome: 3, photoAgain: 3, photoNear: 2, photoPick: 3, photoKept: 3, language: 3,
 };
 // how long before the same player may hear the same line again, by level
 const GAP = [4000, 4000, 5000, 0];
-const LONG_GAP = { enter: 10000, wait: 15000, sayStart: 14000, places: 9000, photoNear: 6000,   // while people are still setting up
-                   lead: 8000 };                                                               // a close match changes hands all the time
+const LONG_GAP = { sayStart: 14000, places: 12000, photoNear: 6000,   // while people are still setting up
+                   lead: 8000 };                                     // a close match changes hands all the time
+// One thought at a time. A line is finished, then comes a breath, then the next one. Advice (up to level 2)
+// that finds the voice busy is dropped: whoever asked for it asks again if it is still true. Level 3 answers
+// a player, so it waits its turn. Only these cannot wait, and even they cut a line between two words.
+const URGENT = new Set(['count', 'go', 'paused', 'away', 'strayed', 'win', 'draw']);
+const ARRIVED = 'photoPick';                         // the photos are taken, so nobody has to be told to come close
+const WORD_MS = 250;                                 // how long an urgent line waits for the word to end
+// Silence between two lines: while people get ready, before an answer to what one of them just said or did, and while they squat.
+const CALM_BREATH = 2000, BREATH = 700, QUICK_BREATH = 250;
+const ANSWER_MS = 50;                                // an answer is given at once, everything later is a new thought
+const PATIENCE = 8000, QUICK_PATIENCE = 1000;        // a line that waited longer is not said any more
+const MOVES = new Set(['stepBack', 'back', 'closer', 'left', 'right']), MOVE_MS = 4000;   // time to take one step before hearing about another
+const lasts = text => 300 + text.length * 75;        // about how long it takes to say
 // 1 is the voice's own speed. Relaxed when there is time to listen, brisk while people squat.
 const RELAXED = 1.05, BRISK = 1.1;
-const speedOf = key => LEVEL[key] < 2 || ['count', 'go', 'half', 'ten'].includes(key) ? BRISK : RELAXED;
+const quick = key => LEVEL[key] < 2 || ['count', 'go', 'half', 'ten'].includes(key);
+const speedOf = key => quick(key) ? BRISK : RELAXED;
 // some voices never report that they finished: assume so after this long
 const longest = text => 2500 + text.length * 120;
 
@@ -29,6 +44,8 @@ const longest = text => 2500 + text.length * 120;
 // about what just happened, and silent when there is nothing to say. No hype, no jokes
 // about bodies, and nothing at the loser's expense.
 // A list means versions that take turns, so ten rounds do not sound like a recording.
+// Every name stands on its own, never joined to another word (Hebrew: לדנה, ודנה; English: Dana's), so that
+// recordings fit around it.
 // Hebrew: plural for both players. For one player, wording that fits anyone also out loud:
 // "שלך" and "אותך" look the same for everybody, but the voice has to choose.
 // tests/guide.test.js checks that lines name the commands they ask for, and contain no others.
@@ -44,7 +61,7 @@ export const LINES = {
     count:    v => `${v.n}`,
     go:       () => 'Go!',
     low:      v => [`${v.name}, lower.`, `${v.name}, a bit lower.`],
-    deep:     v => `${v.name}, not so deep.`,
+    deep:     v => `${v.name}, that counts. You can stay higher.`,
     stand:    v => `${v.name}, all the way up.`,
     lean:     v => `${v.name}, chest up.`,
     fast:     v => `${v.name}, slower.`,
@@ -54,14 +71,14 @@ export const LINES = {
     right:    v => `${v.name}, a step right.`,
     lost:     v => `${v.name}, I can't see you.`,
     first:    v => `${v.name}, just like that.`,
-    streak:   v => [`${v.name}, ${v.n}.`, `${v.n} for ${v.name}.`, `That's ${v.n}, ${v.name}.`],
-    lead:     v => [`${v.name}'s ahead.`, `${v.name} takes the lead.`, `Now ${v.name}'s in front.`],
+    streak:   v => [`${v.name}, ${v.n}.`, `That's ${v.n}, ${v.name}.`],
+    lead:     v => [`${v.name} is ahead.`, `${v.name} takes the lead.`, `Now ${v.name} is in front.`],
     caught:   v => `${v.name} caught up. All even.`,
     half:     v => v.apart === 0 ? 'Halfway, all even.' : 'Halfway.',
     ten:      v => v.apart === 0 ? 'Ten seconds, all even.' : v.apart === 1 ? 'Ten seconds, one squat apart.' : 'Ten seconds.',
     sudden:   v => `A tie! ${v.secs} more seconds to settle it.`,
     paused:   () => 'Paused. Say continue, or finish.',
-    away:     v => `${v.name}, I can't see you, so I stopped the clock.`,
+    away:     v => v.told ? 'So I stopped the clock.' : `${v.name}, I can't see you, so I stopped the clock.`,
     strayed:  v => `${v.name}, you're off your spot, so I stopped the clock.`,
     places:   () => "Once you're both in place, we'll carry on.",
     ready:    v => v.game > 1 ? `Game ${v.game}. ${v.names}, say start.`
@@ -73,13 +90,13 @@ export const LINES = {
     language: () => 'Hi there.',
     whichColor: v => `${v.who ? 'Right' : 'Left'} side, which color?`,
     colorIs:  v => `${v.color} it is.`,
-    taken:    v => `${v.color}'s taken. Pick a different one.`,
-    whoPlays: v => `Who's playing ${v.color}? Say your name, or say just play.`,
+    taken:    v => `${v.color} is taken. Pick a different one.`,
+    whoPlays: v => `Who's playing ${v.color}? Say your name if you like, or say just play.`,
     whoAgain: () => "Who is it, then?",
     guessName: v => `Is that you, ${v.heard}?`,
     askName:  () => "Good to have you. What's your name?",
     hello:    v => `Hi ${v.heard}.`,
-    justPlay: () => "Sure, let's play.",
+    justPlay: v => `${v.color} it is. You can add a name later.`,
     whoseName: () => 'Whose name should I change?',
     newName:  v => `And what's the new name for ${v.heard}?`,
     renamed:  v => `Done. ${v.heard} it is.`,
@@ -90,9 +107,7 @@ export const LINES = {
     photoCome:  v => `Hi ${v.heard}! Now a picture: come up close and smile. Or say skip.`,
     photoAgain: v => `${v.heard}, come up close and smile. Or say skip.`,
     photoNear:  () => 'A bit closer.',
-    photoSmile: () => ['Perfect. Now smile.', 'Right there. Now smile.'],
     photoPick:  v => v.n > 1 ? `Nice. Which one? Say ${v.n > 2 ? 'one, two or three' : 'one or two'}.` : 'Nice. Happy with it? Say yes, or again.',
-    photoSaved: () => 'Looks great. Saved.',
     photoKept:  () => 'All right, leaving it as it is.',
     win:      v => v.a - v.b === 1 ? [`That's it! ${v.name} by one, ${v.a} to ${v.b}.`, `So close! ${v.name} by one, ${v.a} to ${v.b}.`]
       : v.behind >= 3 ? `What a comeback! ${v.name} wins, ${v.a} to ${v.b}.`
@@ -109,7 +124,7 @@ export const LINES = {
     count:    v => ['', 'אחת', 'שתיים', 'שלוש', 'ארבע', 'חמש'][v.n],
     go:       () => 'קדימה!',
     low:      v => [`${v.name}, יותר נמוך.`, `${v.name}, עוד קצת למטה.`],
-    deep:     v => `${v.name}, קצת פחות נמוך.`,
+    deep:     v => `${v.name}, זה נחשב. אפשר גם פחות נמוך.`,
     stand:    v => `${v.name}, עד הסוף למעלה.`,
     lean:     v => `${v.name}, גב ישר.`,
     fast:     v => `${v.name}, יותר לאט.`,
@@ -119,14 +134,14 @@ export const LINES = {
     right:    v => `${v.name}, צעד ימינה.`,
     lost:     v => `${v.name} מחוץ לתמונה.`,
     first:    v => `${v.name}, בדיוק ככה.`,
-    streak:   v => [`${v.name}, ${v.n}.`, `${v.n} ל${v.name}.`, `כבר ${v.n} ל${v.name}.`],
+    streak:   v => [`${v.name}, ${v.n}.`, `${v.name}, כבר ${v.n}.`],
     lead:     v => [`${v.name} בהובלה.`, `עכשיו ${v.name} בהובלה.`],
     caught:   () => 'הפער נסגר!',
     half:     v => v.apart === 0 ? 'עברנו חצי, ויש שוויון.' : 'עברנו חצי.',
     ten:      v => v.apart === 0 ? 'עוד עשר שניות, שוויון.' : v.apart === 1 ? 'עוד עשר שניות, הפרש של אחד.' : 'עוד עשר שניות.',
     sudden:   v => `תיקו! עוד ${v.secs} שניות, ומכריעים.`,
     paused:   () => 'עצרנו. תגידו המשך, או סיום.',
-    away:     v => `${v.name} מחוץ לתמונה, אז עצרתי את השעון.`,
+    away:     v => v.told ? 'אז עצרתי את השעון.' : `${v.name} מחוץ לתמונה, אז עצרתי את השעון.`,
     strayed:  v => `${v.name}, זה כבר מחוץ לעיגול, אז עצרתי את השעון.`,
     places:   () => 'חוזרים למקומות, ונמשיך.',
     ready:    v => v.game > 1 ? `משחק ${ROUND[v.game] ?? v.game}. ${v.names}, תגידו התחל.`
@@ -139,13 +154,13 @@ export const LINES = {
     whichColor: v => `צד ${v.who ? 'ימין' : 'שמאל'}, איזה צבע?`,
     colorIs:  v => `${v.color}, יופי.`,
     taken:    v => `${v.color} כבר תפוס. אפשר לבחור משהו אחר.`,
-    whoPlays: v => `מי משחק ב${v.color}? תגידו את השם, או תגידו בלי שם.`,
+    whoPlays: v => `מי משחק ב${v.color}? אפשר להגיד את השם, ואפשר גם בלי שם.`,
     whoAgain: () => 'אז מי זה?',
     guessName: v => `זה ${v.heard}?`,
-    askName:  () => 'איזה כיף, ומה השם?',
+    askName:  () => 'יופי, ומה השם?',
     hello:    v => `היי ${v.heard}.`,
-    justPlay: () => 'סבבה, משחקים ככה.',
-    whoseName: () => 'של מי השם שמחליפים?',
+    justPlay: v => `${v.color}, סבבה. אפשר להוסיף שם אחר כך.`,
+    whoseName: () => 'איזה שם מחליפים?',
     newName:  v => `ומה השם החדש של ${v.heard}?`,
     renamed:  v => `סידרתי. מעכשיו ${v.heard}.`,
     checkName: v => `${v.heard}, נכון?`,
@@ -155,13 +170,11 @@ export const LINES = {
     photoCome:  v => `היי ${v.heard}! עכשיו מתקרבים למצלמה ומחייכים. או אומרים דלג.`,
     photoAgain: v => `${v.heard}, מתקרבים למצלמה ומחייכים. או אומרים דלג.`,
     photoNear:  () => 'עוד קצת יותר קרוב.',
-    photoSmile: () => ['יופי, ועכשיו חיוך.', 'מעולה, ועכשיו חיוך.'],
     photoPick:  v => v.n > 1 ? `יפה. איזו הכי טובה? תגידו ${v.n > 2 ? 'אחת, שתיים או שלוש' : 'אחת או שתיים'}.` : 'יפה. שומרים? תגידו כן, או שוב.',
-    photoSaved: () => 'יצא יפה. שמרתי.',
     photoKept:  () => 'בסדר, נשאר כמו שהיה.',
-    win:      v => v.a - v.b === 1 ? [`היה צמוד! ניצחון ל${v.name}, ${v.a} מול ${v.b}.`, `איזה צמוד! ניצחון ל${v.name}, ${v.a} מול ${v.b}.`]
-      : v.behind >= 3 ? `איזה מהפך! ניצחון ל${v.name}, ${v.a} מול ${v.b}.`
-      : [`זהו! ניצחון ל${v.name}, ${v.a} מול ${v.b}.`, `נגמר! ניצחון ל${v.name}, ${v.a} מול ${v.b}.`, `וזהו! ${v.a} מול ${v.b}, ניצחון ל${v.name}.`],
+    win:      v => v.a - v.b === 1 ? [`היה צמוד! ${v.name} במקום הראשון, ${v.a} מול ${v.b}.`, `איזה צמוד! ${v.name} במקום הראשון, ${v.a} מול ${v.b}.`]
+      : v.behind >= 3 ? `איזה מהפך! ${v.name} במקום הראשון, ${v.a} מול ${v.b}.`
+      : [`זהו! ${v.name} במקום הראשון, ${v.a} מול ${v.b}.`, `נגמר! ${v.name} במקום הראשון, ${v.a} מול ${v.b}.`, `וזהו! ${v.a} מול ${v.b}, ${v.name} במקום הראשון.`],
     draw:     v => v.a ? `זהו! תיקו, ${v.a} לכל אחד.` : 'זהו. תיקו.',
   },
 };
@@ -183,58 +196,125 @@ export function pickVoice(voices, lang){
 export class Guide {
   constructor({ synth = globalThis.speechSynthesis,
                 makeUtterance = text => new SpeechSynthesisUtterance(text),
-                clock = () => performance.now(), random = Math.random, onSay = () => {} } = {}){
-    Object.assign(this, { synth, makeUtterance, clock, random, onSay });
+                clock = () => performance.now(), random = Math.random, onSay = () => {}, recorded = null,
+                later = (run, ms) => setTimeout(run, ms) } = {}){
+    Object.assign(this, { synth, makeUtterance, clock, random, onSay, recorded, later });
     this.turns = new Map();                                        // which version of a line comes next
-    this.lang = 'off'; this.heard = new Map(); this.current = null;
+    this.lang = 'off'; this.heard = new Map(); this.moved = new Map();
+    this.current = this.next = null;                               // being said, and waiting for it to end
+    this.due = Infinity;                                           // when a line comes that cannot wait: nothing small may run into it
     this.names = [null, null];                                     // set when a player is recognised
     this.colors = ['blue', 'yellow'];                              // everyone else is called by color
-    this.quietAt = -Infinity;
+    this.quietAt = this.askedAt = -Infinity;
+    this.calm = false;                                             // people are getting ready: no hurry
   }
-  // still talking, or only just finished: its echo may still be in the room
+  // still talking, about to, or only just finished: its echo may still be in the room
   get talking(){
-    const now = this.clock();
-    if (this.current && now - this.current.at > longest(this.current.text)) this.#finish(this.current);
-    return !!this.current || now - this.quietAt < 300;
+    this.#release();
+    return !!this.current || !!this.next || this.clock() - this.quietAt < 300;
   }
+  // The voice can be heard right now. In the silence before the next line it is the players' turn.
+  get aloud(){ this.#release(); return !!this.current || this.clock() - this.quietAt < 300; }
   // nobody spoke for a moment, so an answer to the last line had its chance
   quietFor(ms){ return !this.talking && this.clock() - this.quietAt >= ms; }
   nameOf(who){ return this.names[who] ?? this.colorOf(this.colors[who]); }
   colorOf(color){ return COLORS[color][Number(this.lang === 'he')]; }
-  #finish(line){ if (this.current === line){ this.current = null; this.quietAt = this.clock(); } }
   #version(key, text){
     if (!Array.isArray(text)) return text;
     const turn = this.turns.get(key) ?? Math.floor(this.random() * text.length);
     this.turns.set(key, turn + 1);
     return text[turn % text.length];
   }
-  has(lang){ return !!this.synth && !!pickVoice(this.synth.getVoices(), lang); }
-  set(lang){ this.lang = lang; this.hush(); }
-  hush(){ if (this.current) this.#finish(this.current); this.heard.clear(); this.synth?.cancel(); }
+  has(lang){ return !!this.recorded?.has(lang) || !!this.#voice(lang); }
+  #voice(lang){ return this.synth ? pickVoice(this.synth.getVoices(), lang) : null; }
+  set(lang){ this.lang = lang; this.hush(); this.#stop(); }
 
-  // Says the line now or not at all: advice that arrives late is wrong advice.
-  // Returns whether it was spoken.
+  // Nothing that was said or waiting matters any more.
+  hush(){ this.next = null; this.heard.clear(); this.moved.clear(); this.#cut(); }
+  // The game moved on, so a line that still waits is no longer true.
+  forget(){
+    if (!this.next || URGENT.has(this.next.key)) return;
+    this.heard.delete(this.next.id); this.next = null;
+  }
+  // A player just said or did something: end with this sentence instead of explaining the rest, and answer soon.
+  enough(){ this.askedAt = this.clock(); this.#end(); }
+  #end(){ if (this.current) this.current.enough = true; }
+
+  // Says the line, now or right after the one being said. Returns false if it was not worth it.
   say(key, vars = {}){
-    if (this.lang === 'off' || !this.synth) return false;
-    const now = this.clock(), level = LEVEL[key], id = `${key}/${vars.who ?? ''}`;
+    if (this.lang === 'off') return false;
+    const now = this.clock(), level = LEVEL[key], id = `${key}/${vars.who ?? ''}`, urgent = URGENT.has(key);
     if (now - (this.heard.get(id) ?? -Infinity) < (LONG_GAP[key] ?? GAP[level])) return false;
-    if (this.current && now - this.current.at < longest(this.current.text)){
-      if (level < 3 && level <= this.current.level) return false;
-    }
-    const voice = pickVoice(this.synth.getVoices(), this.lang);
-    if (!voice) return false;
-    if (this.current) this.synth.cancel();
+    if (MOVES.has(key) && now - (this.moved.get(vars.who) ?? -Infinity) < MOVE_MS) return false;
+    this.#release();
+    const breath = quick(key) ? QUICK_BREATH : this.calm && now - this.askedAt > ANSWER_MS ? CALM_BREATH : BREATH;
+    const waits = this.next || !this.#rested({ key, breath }), voice = this.#voice(this.lang);
+    if (!voice && !this.recorded?.has(this.lang) || !urgent && waits && (level < 3 || this.next && URGENT.has(this.next.key))) return false;
 
     const name = vars.who === undefined ? '' : this.nameOf(vars.who);
-    const names = `${this.nameOf(0)} ${this.lang === 'he' ? 'ו' : 'and '}${this.nameOf(1)}`;
-    const text = this.#version(key, LINES[this.lang][key]({ ...vars, name, names }));
-    const u = this.makeUtterance(text);
-    u.voice = voice; u.lang = voice.lang; u.rate = speedOf(key);
-    const mine = this.current = { level, at: now, u, text };             // keeping u stops it being cleaned up mid-word
-    u.onend = u.onerror = () => this.#finish(mine);
-    this.heard.set(id, now);
-    this.synth.speak(u);
-    this.onSay(key, text);
+    const names = `${this.nameOf(0)}, ${this.nameOf(1)}`;
+    const make = LINES[this.lang][key]({ ...vars, name, names });
+    if (level < 3 && now + lasts([make].flat()[0]) > this.due) return false;
+    this.forget();
+    this.askedAt = -Infinity;
+    const line = { key, id, voice, breath, text: this.#version(key, make), until: now + (quick(key) ? QUICK_PATIENCE : PATIENCE) };
+    this.heard.set(id, now); if (MOVES.has(key)) this.moved.set(vars.who, now);
+    if (urgent && !this.current || !waits){ this.next = null; this.#speak(line); return true; }
+    this.next = line;
+    if (urgent) this.#cut(); else if (key === ARRIVED) this.#end();
+    this.#check();
     return true;
   }
+  #speak({ key, voice, text }){
+    const list = this.recorded?.has(this.lang) ? this.recorded.pieces(text, this.lang) : [{ live: text, pause: 0 }];
+    const mine = this.current = { at: this.clock(), text, stop: () => {} };
+    const step = i => {
+      if (mine.over || this.current !== mine) return;
+      if (i === list.length) return this.#finish(mine);
+      if (i && (mine.cut || mine.enough && list[i - 1].pause >= SENTENCE)) return this.#stop();
+      const { clip, live, pause } = list[i]; let done = false;
+      const next = () => { if (done) return; done = true; mine.stop = () => {}; if (pause) this.later(() => step(i + 1), pause); else step(i + 1); };
+      if (clip !== undefined) mine.stop = this.recorded.play(clip, next) ?? mine.stop;
+      else if (voice) this.#live(mine, key, voice, live, next); else next();
+    };
+    this.onSay(key, text);
+    step(0);
+  }
+  #live(mine, key, voice, text, next){
+    const u = mine.u = this.makeUtterance(text);                   // keeping u stops it being cleaned up mid-word
+    u.voice = voice; u.lang = voice.lang; u.rate = speedOf(key);
+    u.onend = u.onerror = next;
+    u.onboundary = e => {                                        // the next word starts here
+      if (this.current === mine && (mine.cut || mine.enough && /[.!?:]\s*$/.test(text.slice(0, e.charIndex)))) this.#stop();
+    };
+    mine.stop = () => this.synth.cancel();
+    this.synth.speak(u);
+  }
+  #finish(line, at = this.clock()){
+    if (!line || this.current !== line) return;
+    this.current = null; this.quietAt = at;
+    this.#release(); this.#check();
+  }
+  #stop(){ const line = this.current; if (!line) return; line.over = true; line.stop(); this.#finish(line); }
+  #cut(){
+    const line = this.current;
+    if (!line || line.cut) return;
+    line.cut = true;
+    this.later(() => { if (this.current === line) this.#stop(); }, WORD_MS);        // not every voice tells where the words are
+  }
+  // how long until this line may start
+  #rest(line){
+    const now = this.clock(), { current } = this;
+    if (current) return Math.max(0, current.at + longest(current.text) - now);
+    return URGENT.has(line?.key) ? 0 : Math.max(0, this.quietAt + (line?.breath ?? 0) - now);
+  }
+  #rested(line){ return !this.current && this.#rest(line) === 0; }
+  #release(){
+    const line = this.current;
+    if (line && this.#rest() === 0) this.#finish(line, line.at + longest(line.text));      // the voice never said it was done
+    if (!this.next || !this.#rested(this.next)) return;
+    if (this.clock() > this.next.until) return this.forget();
+    const { next } = this; this.next = null; this.#speak(next);
+  }
+  #check(){ if (this.next) this.later(() => { this.#release(); }, this.#rest(this.next)); }
 }
