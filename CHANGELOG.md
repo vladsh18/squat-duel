@@ -10,7 +10,7 @@
 - English has a new, warmer voice. It is recorded, so it sounds the same on every computer.
 - Music while you squat. You can make it quieter or turn it off.
 - Saying "pause" during a round works far more often. The voice lets you finish, and repeats a correction less and less.
-- In Hebrew, "שיאים" and "לוח שיאים" open the leaderboard. The game used to hear "סיום".
+- In Hebrew, "שיאים" and "לוח שיאים" open the leaderboard. The game used to hear "סיום". "יציאה" is understood too.
 
 ## 0.1.0
 

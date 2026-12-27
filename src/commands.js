@@ -38,7 +38,7 @@ export const PHRASES = {
 };
 
 // The model writes some words its own way, and finds them much better spelled like that. Nobody ever sees these.
-export const SPELLED = { 'לוח שיאים': 'לוח שאים' };
+export const SPELLED = { 'לוח שיאים': 'לוח שאים', 'יציאה': 'יציה' };
 
 // Scores are log probabilities: 0 is certain. A command must be likely enough and
 // clearly likelier than the next different one; otherwise nobody gave a command.
