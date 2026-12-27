@@ -39,6 +39,8 @@ Tell it your name once and it will recognize you next time. If you skip that, yo
 
 Everything stays on your computer. No video, sound or faces are sent anywhere, and the game works without the internet.
 
+Names, photos and scores are saved in Chrome, not in the game folder. If you clear Chrome's cookies and site data, they're gone. The guide explains [how to keep them, and how to delete them](docs/guide.md#where-your-scores-are-saved).
+
 ## More
 
 - [Guide](docs/guide.md): all the commands, how squats are judged, and what to do when the count is wrong

@@ -90,9 +90,24 @@ On the keyboard, `Space` starts and pauses, `Esc` goes back and `M` turns off th
 
 The leaderboard counts wins, and then the best score for each round length. The game also remembers your last 50 games. If it mixed up who played, say "players" after the game, or fix it later under "Last games".
 
-To delete a player, click the ✕ next to their name. Their face, photo and scores are removed from the computer.
-
 Ask people before you save them, and ask a parent before you save a child.
+
+## Where your scores are saved
+
+Chrome keeps them, on the computer you play on. That includes names, face data, photos, scores, your last 50 games and your settings. They are not in the game folder, and there is no copy anywhere else.
+
+| If you do this | Your scores |
+|:--|:--|
+| Delete or move the game folder, or download a newer version | Stay |
+| Clear Chrome's browsing data, including cookies and site data | Are deleted |
+| Play in another browser, Chrome profile or computer | Stay where they were, and the new place starts empty |
+| Play in an Incognito window | Are forgotten when you close it |
+
+**To delete one player,** open the leaderboard and click the ✕ next to their name. Their face, photo and scores are removed from the computer.
+
+**To delete everything,** open Chrome's settings and go to Privacy and security, Third-party cookies, "See all site data and permissions". Search for "localhost" and click the bin next to it. This can't be undone.
+
+If you clicked "Save log", that file is in your downloads folder. You can delete it like any other file.
 
 ## If something goes wrong
 
