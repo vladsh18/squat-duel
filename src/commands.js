@@ -17,9 +17,6 @@ export const PHRASES = {
   games:    { en: ['Last games', 'Game history', 'History'], he: ['משחקים אחרונים', 'היסטוריה'] },
   guest:    { en: ['Just play', 'Guest', 'No name'], he: ['בלי שם', 'סתם לשחק', 'אורח'] },
   rename:   { en: ['Change name', 'Change a name', 'Rename'], he: ['להחליף שם', 'לשנות שם', 'שינוי שם'] },
-  first:    { en: ['One', 'Number one', 'The first one'], he: ['אחת', 'מספר אחת', 'הראשונה'] },
-  second:   { en: ['Two', 'Number two', 'The second one'], he: ['שתיים', 'מספר שתיים', 'השנייה'] },
-  third:    { en: ['Three', 'Number three', 'The third one'], he: ['שלוש', 'מספר שלוש', 'השלישית'] },
   colors:   { en: ['Colors', 'Change colors', 'Change my color'], he: ['צבעים', 'להחליף צבע', 'צבע אחר'] },
   ...Object.fromEntries(Object.entries(COLORS).map(([what, [en, he]]) => [what, { en: [en], he: [he] }])),
   30:       { en: ['Thirty seconds', '30 seconds'], he: ['שלושים שניות', '30 שניות'] },
@@ -30,8 +27,6 @@ export const PHRASES = {
   music:    { en: ['Music on', 'Play music'], he: ['מוזיקה', 'עם מוזיקה'] },
   softMusic: { en: ['Quiet music', 'Soft music', 'Music down'], he: ['מוזיקה חלשה', 'מוזיקה שקטה'] },
   noMusic:  { en: ['No music', 'Music off'], he: ['בלי מוזיקה'] },
-  english:  { en: ['English', 'Speak English'], he: ['אנגלית'] },
-  hebrew:   { en: ['Hebrew', 'Speak Hebrew'], he: ['עברית', 'דבר עברית'] },
   yes:      { en: ['Yes', 'Yeah', 'OK', 'Correct', "That's right"], he: ['כן', 'נכון', 'בטח', 'בסדר'] },
   no:       { en: ['No', 'No thanks', 'Another one'], he: ['לא', 'לא תודה', 'תמונה אחרת'] },
   skip:     { en: ['Skip', 'Skip it'], he: ['דלג', 'לדלג'] },
@@ -43,6 +38,9 @@ export const SPELLED = { 'לוח שיאים': 'לוח שאים', 'יציאה': '
 // Scores are log probabilities: 0 is certain. A command must be likely enough and
 // clearly likelier than the next different one; otherwise nobody gave a command.
 export const LIMITS = { least: -10, lead: 2.5 };
+// During a round a wrong "pause" ruins it, and people talk, laugh and shout. In 131 pieces of ordinary talk the best score
+// was -7.6, and players' real "pause" and "stop" scored -6.7 or better. In a real match -8.0 and -9.2 stopped the clock by mistake.
+export const STRICT = { ...LIMITS, least: -7 };
 
 // A common word that the model also hears when someone says a rarer one that sounds like it. In 24 voices saying
 // "שיאים" it led by 3 at most (once 4.8), in 26 saying "סיום" nearly always by more than 4. So it has to win clearly.
@@ -61,9 +59,9 @@ export function decide(heard, { least, lead } = LIMITS){
 // An early guess counts only when the last bit of silence cannot change it: in 1,700 tests it moved
 // a score by 2.1 at most. So it has to pass, or miss, the limits with room to spare.
 const SPARE = 2.2;
-export const clear = heard => !!decide(heard, { least: LIMITS.least + SPARE, lead: LIMITS.lead + SPARE })
+export const clear = (heard, { least, lead } = LIMITS) => !!decide(heard, { least: least + SPARE, lead: lead + SPARE })
   && leads(heard).every(({ by }) => Math.abs(by - CLEARLY) >= SPARE)
-  || heard.every(h => h.score < LIMITS.least - SPARE);
+  || heard.every(h => h.score < least - SPARE);
 
 const INTRO = /^(my name is|the name is|name is|i am|i'm|it's|this is|call me|קוראים לי|השם שלי(?: זה| הוא)?|אני|שמי)\s+/i;
 const plain = t => t.toLowerCase().replace(/[^\p{L}\s'-]/gu, '').trim();

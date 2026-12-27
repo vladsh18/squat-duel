@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PHOTO, best, usable, collect, enough, weigh, turned, crop } from '../src/photo.js';
+import { PHOTO, best, usable, collect, enough, weigh, turned, crop, facing } from '../src/photo.js';
 import { everyFace, strongestFace } from '../src/faces.js';
 
 const look = (at, more = {}) => ({ at, high: 150, whole: true, light: 120, uneven: .1, edges: 10, blink: .1, smile: 0, frown: .1, open: 0, turn: 5, ...more });
@@ -88,4 +88,8 @@ test('everyone in the picture is found once', () => {
   put(8, 10, .8); put(9, 10, .9); put(30, 10, .7);                   // two cells on one face, and a second face
   assert.deepEqual(everyFace(out).map(f => +f.sure.toFixed(1)), [.9, .7]);
   assert.equal(+strongestFace(out).sure.toFixed(1), .9);
+});
+test('a face that looks at the camera beats one that looks away', () => {
+  const face = nose => ({ wide: 100, marks: [[30, 40], [70, 40], [nose, 60]] });
+  assert.equal(facing(face(50)), 1); assert.ok(facing(face(56)) < 1 && facing(face(56)) > facing(face(62))); assert.equal(facing(face(80)), 0);
 });

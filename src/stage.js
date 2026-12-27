@@ -102,12 +102,12 @@ export class Stage {
         placeLabels(this.labels[p.seat],p,phase);
       if (phase === 'SETUP') drawTarget(p, now);
       else if (p.spot) drawSpot(p, now, phase);
-      if (skeleton && p.visible && p.inPlace(now)){ drawLimbs(p); drawDots(p); }
+      if (skeleton && p.visible && p.inPlace()){ drawLimbs(p); drawDots(p); }
     }
     ctx.restore();
     if (phase === 'PLAY'){
       for (const p of players){
-        const cue = instruction(p, now);
+        const cue = instruction(p);
         if (p.seen && (cue === 'up' || cue === 'lower' || cue === 'deep'))
           drawGauge(p, players, cue, now);
         const v = spotVisuals.get(p.spot);
@@ -215,7 +215,7 @@ function placeLabels(label,p,phase){
 // Shows where to stand, then slides under the feet of whoever took the place.
 const targets = new WeakMap();
 function drawTarget(p, now){
-  const at = p.inPlace(now) && p.body, r = at ? SPOT.ring*at.foot.size*view.tall : view.wide*.078;
+  const at = p.inPlace() && p.body, r = at ? SPOT.ring*at.foot.size*view.tall : view.wide*.078;
   const goal = [at ? view.x(at.foot.x/view.aspect+.5) : freeSpotX(p.seat),
     at ? Math.min(view.y(at.foot.y)+r*.2, view.y(1)-r*.45) : view.y(.9), r];
   const v = targets.get(p) ?? { time:now, now:goal };
@@ -314,7 +314,7 @@ function drawSpot(p, now, phase){
 
   if (p.squats > v.score) v.at = now;
   v.score = p.squats;
-  const absent = !p.inPlace(now) || !p.body?.whole;
+  const absent = !p.inPlace();
   v.hit = phase === 'PLAY' && !absent && !out && !p.cue?.why && p.seen ? Math.max(0,1-(now-v.at)/690) : 0;
   v.x = x; v.y = y; v.r = r;
   ctx.save();
@@ -356,9 +356,8 @@ function drawSpot(p, now, phase){
 }
 
 // A reached target stays reached through ascent, even above the band.
-export function instruction(p, now){
-  if (p.seen && !p.body.whole) return 'back';
-  if (now - p.wholeAt >= 400) return 'lost';
+export function instruction(p){
+  if (!p.sight.is) return p.sight.here ? 'back' : 'lost';
   if (p.spot?.state === 'out') return p.spot.step;
   if (p.judge.phase === 'wait') return 'up';
   if (p.judge.phase !== 'down') return 'lower';

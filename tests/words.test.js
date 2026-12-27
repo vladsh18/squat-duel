@@ -36,7 +36,7 @@ test('the choices of who plays are shown with words the game understands', async
   }
 });
 test('texts with a gap have it in both languages', () => {
-  for (const key of ['who', 'instead', 'stays', 'keeps']) for (const text of WORDS[key]) assert.equal(text.split('*').length, 2, text);
+  for (const key of ['who', 'instead', 'stays']) for (const text of WORDS[key]) assert.equal(text.split('*').length, 2, text);
 });
 test('players the game knows are greeted by name', async () => {
   const { LINES } = await import('../src/guide.js');
@@ -44,4 +44,8 @@ test('players the game knows are greeted by name', async () => {
     const known = LINES[lang].ready({ names: 'Dana', friends: true }), other = LINES[lang].ready({ names: 'Dana', friends: false });
     assert.ok(known.includes('Dana') && other.includes('Dana')); assert.notEqual(known, other);
   }
+});
+test('the game and package.json agree on the version', async () => {
+  const { VERSION } = await import('../src/version.js'), { readFileSync } = await import('node:fs');
+  assert.equal(VERSION, JSON.parse(readFileSync(new URL('../package.json', import.meta.url))).version);
 });

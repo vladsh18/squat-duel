@@ -29,17 +29,17 @@ A small window opens next to the game. Leave it open while you play. Closing it 
   <img src="pictures/setup-light.svg" alt="Seen from above: two players next to each other, about three meters from the laptop, inside the camera's view" width="520">
 </picture>
 
-Put the computer somewhere steady, then stand next to each other, one in each half of the picture. The game measures you while you stand still for three seconds, and marks your spot with a circle on the floor.
+Put the computer somewhere steady, then stand next to each other, one in each half of the picture. The game measures you while you stand still for two seconds, and marks your spot with a circle on the floor. It does this for each of you, so if one is ready first, they just wait.
 
 After that, don't move the camera. If you do, go back and let it measure you again.
 
 ## Who is playing
 
-If the game knows your face, it says hello and moves on. If it isn't sure, it asks. If you're new, tell it your name.
+If the game knows your face, it says hello. If you're new, it picks a photo and a name for you, for example "Otter". Either way there is nothing to answer, so you can start right away.
 
-You don't have to. Say "just play" or "start", or simply wait a little, and you'll play as your color, for example "Blue". You can give a name later: say "players" before or after a game. To change a saved name, say "change name" on the leaderboard or click the name there.
+New players are saved after their first game, with the face data that lets the game recognize them. If you don't want that, say "players" before the round and then "just play". You'll play as your color and nothing about you is saved. You can also [delete a player](#where-your-scores-are-saved) at any time.
 
-New players can take a photo for the leaderboard. Come close and smile: the game takes a few pictures, shows you the best three and you pick one. You can skip this too.
+To change your name, click "Change name" on the result screen or say "change name" on the leaderboard. For a better picture, click "New photo", come close and smile. If the game mixed you up with someone else, say "players".
 
 Each player has a color. Say "colors" to change it.
 
@@ -58,7 +58,7 @@ The bar next to you shows how deep you are. Go down to the check mark and stand 
 
 If you go much deeper than your knees, the squat still counts. The game just mentions that you can save your energy.
 
-If you drift away from your circle, an arrow shows the way back. If one of you leaves the picture, the clock waits. A tie goes to 15 seconds of sudden death.
+If you drift away from your circle, an arrow shows the way back. If one of you leaves the picture, the clock waits. A squat you're in the middle of when the time runs out still counts. A tie goes to 15 seconds of sudden death.
 
 ## What you can say
 
@@ -77,12 +77,13 @@ The screen always shows what works right now. You can also click it.
 | Last games | משחקים אחרונים | |
 | 30, 60 or 90 seconds | שלושים, שישים או תשעים שניות | |
 | Music on, Quiet music, No music (before a round or in a pause) | מוזיקה, מוזיקה חלשה, בלי מוזיקה | |
-| English / Hebrew | אנגלית / עברית | |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="pictures/signs-dark.svg">
   <img src="pictures/signs-light.svg" alt="Both arms up: start. One arm up: next. Arms crossed in front of you: back" width="520">
 </picture>
+
+To change the language, click it on the first screen or the result screen.
 
 Speak when the game is quiet. Hold an arm sign for a second or so, until the circle fills up.
 
@@ -94,7 +95,7 @@ On the keyboard, `Space` starts and pauses, `Esc` goes back and `M` turns off th
 
 The leaderboard counts wins, and then the best score for each round length. The game also remembers your last 50 games. If it mixed up who played, say "players" after the game, or fix it later under "Last games".
 
-Ask people before you save them, and ask a parent before you save a child.
+New players are saved after their first game, so ask people before you play, and ask a parent before you save a child.
 
 ## Where your scores are saved
 

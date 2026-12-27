@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.2
+
+- New players no longer answer any questions. The game picks a photo and a name for them, and both can be changed later.
+- New players are now saved on your computer after their first game. Say "players" and then "just play" if you don't want that.
+- Getting ready is quicker. Each player is measured on their own, so nobody has to start over when the other one moves.
+- Talking during a round no longer pauses it by accident.
+- The language only changes when you click it.
+- A squat you're in the middle of when the time runs out now counts.
+- The countdown stops if someone walks away, and carries on when they're back.
+- If you're sitting or crouching, the game asks you to stand up instead of telling you to step back.
+- The game no longer talks to an empty room.
+- Turning the camera on should no longer freeze the picture for a few seconds.
+
 ## 0.2.1
 
 - The game is now a normal Mac app. One line installs it, with no folder to unzip.

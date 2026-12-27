@@ -79,20 +79,13 @@ test('results always include both scores', () => {
 
 // The words a line teaches, and so must contain. Players have only their voice to answer with.
 const TEACHES = { ready: ['start'], sayStart: ['start'], paused: ['resume', 'stop'], more: ['again'], whoPlays: ['guest'],
-                  photoCome: ['skip'], photoAgain: ['skip'], photoPick: ['first', 'second', 'third'] };
+                  photoCome: ['skip'], photoAgain: ['skip'] };
 // Command words that cannot be avoided: said at a moment when nobody could mean them, or they are the plain word for it.
 const TOLERATED = { go: ['start'], stepBack: ['back'], back: ['back'], checkName: ['yes'], photoKept: ['yes'], measured: [60], soon: [60], sudden: [60], length: [60] };
 const inside = (text, lang) => {
   const say = s => ` ${s.toLowerCase().replace(/[^\p{L}\p{N}' ]/gu, ' ').replace(/\s+/g, ' ')} `;
   return Object.entries(PHRASES).filter(([, ways]) => ways[lang].some(way => say(text).includes(say(way)))).map(([what]) => what);
 };
-test('choosing a photo names as many numbers as there are photos', () => {
-  const numbers = (lang, n) => inside(LINES[lang].photoPick({ n }), lang).filter(what => ['first', 'second', 'third'].includes(what));
-  for (const lang of ['en', 'he']){
-    assert.deepEqual(numbers(lang, 2), ['first', 'second']); assert.deepEqual(numbers(lang, 1), []);
-    assert.deepEqual(inside(LINES[lang].photoPick({ n: 1 }), lang).sort(), ['again', 'yes']);
-  }
-});
 test('friends are greeted by name, but only before their first game', () => {
   for (const [lang, hello] of [['en', /^Hi NAMES/], ['he', /^היי NAMES/]]){
     const ready = vars => LINES[lang].ready({ names: 'NAMES', ...vars });
@@ -106,8 +99,7 @@ test('every question and instruction names the exact words the game listens for'
 });
 test('no other line contains a command, so the game cannot order itself around', () => {
   each((text, key, lang) => {
-    // numbers only mean something while choosing a photo
-    const fine = [...TEACHES[key] ?? [], ...key.startsWith('photo') ? [] : ['first', 'second', 'third'], ...TOLERATED[key] ?? []].map(String);
+    const fine = [...TEACHES[key] ?? [], ...TOLERATED[key] ?? []].map(String);
     assert.deepEqual(inside(text, lang).filter(what => !fine.includes(what)), [], `${lang} ${key}: ${text}`);
   });
 });
@@ -224,10 +216,10 @@ test('when someone already did it, the voice ends with the sentence it is in', (
   t.word(text().indexOf('Say')); assert.ok(t.said[0].cut);
   t.wait(BREATH); assert.match(t.texts().at(-1), /^Blue/);
 });
-test('the photos being ready ends the invitation to come close', () => {
+test('the photo being taken ends the invitation to come close', () => {
   const t = setup(), text = () => t.said[0].text;
-  t.guide.say('photoCome', { heard: 'Dana' }); t.guide.say('photoPick', { n: 3 });
-  t.word(text().indexOf('Or say')); t.wait(BREATH); assert.match(t.texts().at(-1), /Which one/); assert.ok(t.said[0].cut);
+  t.guide.say('photoCome', { heard: 'Dana' }); t.guide.say('photoTaken');
+  t.word(text().indexOf('Or say')); t.wait(BREATH); assert.match(t.texts().at(-1), /^Nice\.$/); assert.ok(t.said[0].cut);
 });
 test('giving a name is optional, and playing without one can be changed later', () => {
   assert.match(versions('en', 'whoPlays')[0], /if you like/); assert.match(versions('he', 'whoPlays')[0], /אפשר/);

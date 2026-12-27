@@ -6,7 +6,7 @@ import { Coach } from '../src/coach.js';
 function setup({ voice = () => true } = {}){
   const coach = new Coach(), said = []; let now = 1000;
   const say = (key, who) => { if (!voice(key)) return false; said.push(who === undefined ? key : `${key} ${who}`); return true; };
-  const go = (ms, a, b, low = null) => { for (const end = now + ms; now < end; now += 33) coach.look(now, [a, b], low, say); return said; };
+  const go = (ms, a, b, low = ['', '']) => { for (const end = now + ms; now < end; now += 33) coach.look(now, [a, b], low, say); return said; };
   return { coach, said, go };
 }
 
@@ -51,7 +51,25 @@ test('a line that could not be said yet is tried again', () => {
   t.go(3000, 'cut', 'ok'); quiet = true; t.go(200, 'cut', 'ok'); assert.deepEqual(t.said, ['stepBack 0']);
 });
 test('standing bent while being measured gets its own advice', () => {
-  const t = setup(); t.go(3000, 'ok', 'ok'); t.go(2000, 'ok', 'ok', 1); assert.deepEqual(t.said, ['still', 'tall 1']);
+  const t = setup(); t.go(3000, 'ok', 'ok'); t.go(2000, 'ok', 'ok', ['', 'bent']); assert.deepEqual(t.said, ['still', 'tall 1']);
+});
+test('someone who stays on a chair hears it three times at most, also while the other one is away', () => {
+  const t = setup(); t.go(90000, 'gone', 'ok', ['', 'sitting']);
+  assert.equal(t.said.filter(s => s === 'tall 1').length, 3); assert.ok(t.said.includes('enter 0'));
+});
+test('an empty room is not talked to', () => {
+  const t = setup(); t.go(600000, 'gone', 'gone'); assert.deepEqual(t.said, ['enter 0', 'enter 1']);
+  t.go(8000, 'ok', 'gone'); assert.equal(t.said.filter(s => s === 'enter 1').length, 2);        // someone is back: once more
+});
+test('coming and going does not start the reminders over, but a real break does', () => {
+  const t = setup();
+  for (let i = 0; i < 40; i++){ t.go(3000, 'ok', 'gone'); t.go(3000, 'ok', 'ok'); }
+  assert.ok(t.said.filter(s => s === 'enter 1').length <= 3, t.said.join(', '));
+  t.go(8000, 'ok', 'ok'); const before = t.said.length; t.go(3000, 'ok', 'gone'); assert.equal(t.said[before], 'enter 1');
+});
+test('whoever wants to start hears again what is missing', () => {
+  const t = setup(); t.go(120000, 'ok', 'cut'); const before = t.said.length;
+  t.coach.ask(); t.go(200, 'ok', 'cut'); assert.deepEqual(t.said.slice(before), ['stepBack 1']);
 });
 test('going back into place a moment later is not explained all over again', () => {
   const t = setup(); t.go(4000, 'ok', 'ok'); t.go(800, 'ok', 'cut'); t.go(4000, 'ok', 'ok'); assert.deepEqual(t.said, ['still']);

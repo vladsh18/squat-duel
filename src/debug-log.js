@@ -3,12 +3,13 @@
 import { RULES, SquatJudge, measure } from './squat-judge.js';
 
 const JOINTS = [11, 12, 23, 24, 25, 26, 27, 28];     // all the judge ever looks at
+const FULL = new Set(['COUNT', 'PLAY', 'PAUSE']), THIN = 4;    // a whole evening fits when only every 4th look is kept outside the match
 const round = v => Math.round(v * 1000) / 1000;
 
 export class DebugLog {
   constructor({ maxFrames = 6000, maxEvents = 2000 } = {}){
     this.maxFrames = maxFrames; this.maxEvents = maxEvents;
-    this.info = {}; this.events = []; this.frames = []; this.droppedFrames = 0;
+    this.info = {}; this.events = []; this.frames = []; this.droppedFrames = 0; this.looks = 0;
   }
   event(now, type, data = {}){
     this.events.push({ t: Math.round(now), type, ...data });
@@ -17,6 +18,7 @@ export class DebugLog {
   // worlds: one entry per player, world landmarks or null when not usable
   // spots: where each player stands compared with their foot spot, if known
   frame(now, phase, worlds, spots = []){
+    if (!FULL.has(phase) && this.looks++ % THIN) return;
     this.frames.push([Math.round(now), phase,
       ...worlds.map(w => w && JOINTS.flatMap(j => [round(w[j].x), round(w[j].y), round(w[j].z)])),
       worlds.map((_, i) => spots[i] ? [round(spots[i].side), round(spots[i].near), spots[i].state === 'out' ? 1 : 0] : null)]);

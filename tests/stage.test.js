@@ -5,26 +5,19 @@ import { RULES } from '../src/squat-judge.js';
 import { PALETTE } from '../src/palette.js';
 
 function player(){
-  return { wholeAt:100, seen:true, body:{ whole:true }, spot:{ state:'in' },
+  return { wholeAt:100, seen:true, body:{ whole:true }, sight:{ is:true, here:true }, spot:{ state:'in' },
     judge:{ phase:'down', bottom:RULES.depth } };
 }
 
-test('lost overrides position even if tracking stalls, and clears on the first whole frame', () => {
+test('being out of view overrides position, and a flicker of the feet does not', () => {
   const p = player();
   p.spot = { state:'out', step:'left' };
   p.judge.bottom = RULES.deep + .01;
-  assert.equal(instruction(p,499),'left');
-  assert.equal(instruction(p,500),'lost');
-  p.seen = false;
-  assert.equal(instruction(p,600),'lost');
-  p.seen = true;
-  p.body.whole = false;
-  assert.equal(instruction(p,620),'back');
-  p.body.whole = true;
-  p.wholeAt = 640;
-  assert.equal(instruction(p,640),'left');
-  p.spot.state = 'in';
-  assert.equal(instruction(p,640),'deep');
+  p.body.whole = false; assert.equal(instruction(p),'left');
+  p.sight.is = false; assert.equal(instruction(p),'back');
+  p.sight.here = false; assert.equal(instruction(p),'lost');
+  Object.assign(p.sight, { is:true, here:true }); assert.equal(instruction(p),'left');
+  p.spot.state = 'in'; assert.equal(instruction(p),'deep');
 });
 
 test('both endpoints count as target depth and ascent remains latched until reset', () => {
@@ -33,12 +26,12 @@ test('both endpoints count as target depth and ascent remains latched until rese
     [RULES.deep,'up'],[RULES.deep+.001,'deep']]){
     p.judge.bottom = depth;
     p.depth = RULES.stand+.02;
-    assert.equal(instruction(p,100),expected);
+    assert.equal(instruction(p),expected);
   }
   p.judge.phase = 'wait';
-  assert.equal(instruction(p,100),'up');
+  assert.equal(instruction(p),'up');
   p.judge.phase = 'up';
-  assert.equal(instruction(p,100),'lower');
+  assert.equal(instruction(p),'lower');
 });
 
 const SIZES = [[1366,768],[1728,969],[1920,1080],[390,844]];

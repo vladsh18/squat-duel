@@ -13,9 +13,9 @@ export const LEVEL = {
   enter: 2, stepBack: 2, tall: 2, still: 2, wait: 2, back: 2, closer: 2, left: 2, right: 2, lost: 2,
   notYet: 3, places: 3, away: 3, strayed: 3, whichColor: 3, colorIs: 3, taken: 3,
   ready: 3, sayStart: 2, measured: 3, soon: 3, count: 3, go: 3, half: 3, ten: 3, sudden: 3, paused: 3, win: 3, draw: 3,
-  length: 3, whoPlays: 3, whoAgain: 3, guessName: 3, askName: 3, checkName: 3, repeatName: 3, hello: 3, saved: 3, justPlay: 3,
+  length: 3, whoPlays: 3, whoAgain: 3, askName: 3, checkName: 3, repeatName: 3, hello: 3, saved: 3, justPlay: 3,
   whoseName: 3, newName: 3, renamed: 3, more: 3,
-  photoCome: 3, photoAgain: 3, photoNear: 2, photoPick: 3, photoKept: 3, language: 3,
+  photoCome: 3, photoAgain: 3, photoNear: 2, photoTaken: 3, photoKept: 3, language: 3,
 };
 // how long before the same player may hear the same line again, by level
 const GAP = [4000, 4000, 5000, 0];
@@ -26,7 +26,7 @@ const LONG_GAP = { sayStart: 14000, places: 12000, photoNear: 6000,   // while p
 // a player, so it waits its turn. Only these cannot wait, and even they cut a line between two words.
 const URGENT = new Set(['count', 'go', 'paused', 'away', 'strayed', 'win', 'draw']);
 const CLOSING = new Set(['hello', 'saved', 'justPlay', 'photoKept', 'renamed']);   // the last word on a question, true on the next screen too
-const ARRIVED = 'photoPick';                         // the photos are taken, so nobody has to be told to come close
+const ARRIVED = 'photoTaken';                        // the photo is taken, so nobody has to be told to come close
 const WORD_MS = 250;                                 // how long an urgent line waits for the word to end
 // Silence between two lines: while people get ready, before an answer to what one of them just said or did, and while they squat.
 const CALM_BREATH = 2000, BREATH = 700, QUICK_BREATH = 250;
@@ -63,7 +63,7 @@ export const LINES = {
     stepBack: v => `${v.name}, a step back, so I can see your feet.`,
     wait:     v => `${v.name}, stay right there.`,
     still:    () => 'Stand tall and hold still.',
-    tall:     v => `${v.name}, a bit straighter.`,
+    tall:     v => v.low === 'sitting' ? `${v.name}, all the way up.` : `${v.name}, a bit straighter.`,
     measured: v => `${v.secs} seconds. Down until the beep, then all the way up.`,
     count:    v => `${v.n}`,
     go:       () => 'Go!',
@@ -100,7 +100,6 @@ export const LINES = {
     taken:    v => `${v.color} is taken. Pick a different one.`,
     whoPlays: v => `Who's playing ${v.color}? Say your name if you like, or say just play.`,
     whoAgain: () => "Who is it, then?",
-    guessName: v => `Is that you, ${v.heard}?`,
     askName:  () => "Good to have you. What's your name?",
     hello:    v => `Hi ${v.heard}.`,
     justPlay: v => `${v.color} it is. You can add a name later.`,
@@ -114,7 +113,7 @@ export const LINES = {
     photoCome:  v => `Hi ${v.heard}! Now a picture: come up close and smile. Or say skip.`,
     photoAgain: v => `${v.heard}, come up close and smile. Or say skip.`,
     photoNear:  () => 'A bit closer.',
-    photoPick:  v => v.n > 1 ? `Nice. Which one? Say ${v.n > 2 ? 'one, two or three' : 'one or two'}.` : 'Nice. Happy with it? Say yes, or again.',
+    photoTaken: () => 'Nice.',
     photoKept:  () => 'All right, leaving it as it is.',
     win:      v => v.a - v.b === 1 ? [`That's it! ${v.name} by one, ${v.a} to ${v.b}.`, `So close! ${v.name} by one, ${v.a} to ${v.b}.`]
       : v.behind >= 3 ? `What a comeback! ${v.name} wins, ${v.a} to ${v.b}.`
@@ -126,7 +125,7 @@ export const LINES = {
     stepBack: v => `${v.name}, צעד אחורה, שיראו גם את הרגליים.`,
     wait:     v => `${v.name}, בדיוק שם.`,
     still:    () => 'עומדים ישר ולא זזים.',
-    tall:     v => `${v.name}, קצת יותר ישר.`,
+    tall:     v => v.low === 'sitting' ? `${v.name}, צריך לעמוד.` : `${v.name}, קצת יותר ישר.`,
     measured: v => `${v.secs} שניות. יורדים עד הצפצוף, ועולים עד הסוף.`,
     count:    v => ['', 'אחת', 'שתיים', 'שלוש', 'ארבע', 'חמש'][v.n],
     go:       () => 'קדימה!',
@@ -163,7 +162,6 @@ export const LINES = {
     taken:    v => `${v.color} כבר תפוס. אפשר לבחור משהו אחר.`,
     whoPlays: v => `מי משחק ב${v.color}? אפשר להגיד את השם, ואפשר גם בלי שם.`,
     whoAgain: () => 'אז מי זה?',
-    guessName: v => `זה ${v.heard}?`,
     askName:  () => 'יופי, ומה השם?',
     hello:    v => `היי ${v.heard}.`,
     justPlay: v => `${v.color}, סבבה. אפשר להוסיף שם אחר כך.`,
@@ -177,7 +175,7 @@ export const LINES = {
     photoCome:  v => `היי ${v.heard}! עכשיו מתקרבים למצלמה ומחייכים. או אומרים דלג.`,
     photoAgain: v => `${v.heard}, מתקרבים למצלמה ומחייכים. או אומרים דלג.`,
     photoNear:  () => 'עוד קצת יותר קרוב.',
-    photoPick:  v => v.n > 1 ? `יפה. איזו הכי טובה? תגידו ${v.n > 2 ? 'אחת, שתיים או שלוש' : 'אחת או שתיים'}.` : 'יפה. שומרים? תגידו כן, או שוב.',
+    photoTaken: () => 'יפה.',
     photoKept:  () => 'בסדר, נשאר כמו שהיה.',
     win:      v => v.a - v.b === 1 ? [`היה צמוד! ${v.name} במקום הראשון, ${v.a} מול ${v.b}.`, `איזה צמוד! ${v.name} במקום הראשון, ${v.a} מול ${v.b}.`]
       : v.behind >= 3 ? `איזה מהפך! ${v.name} במקום הראשון, ${v.a} מול ${v.b}.`

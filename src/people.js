@@ -20,6 +20,7 @@ export function readBody(points, aspect){
   return {
     shoulders, hips, trunk: Math.max(1e-4, apart(shoulders, hips)),
     whole: feetSeen && ankles.y < FLOOR,
+    missing: ankles.y >= FLOOR ? 'feet below the picture' : feetSeen ? '' : 'feet hidden',      // for the log
     foot: { ...ankles, size: Math.max(1e-4, apart(shoulders, ankles)) },          // for foot-spot.js
     across: 0.5 - hips.x / aspect,                                                // 0 left to 1 right, as shown mirrored
   };
@@ -30,6 +31,22 @@ export function onePerPerson(people){
   return people.filter((p, i) => !people.slice(0, i).some(q =>
     Math.max(apart(p.body.shoulders, q.body.shoulders), apart(p.body.hips, q.body.hips))
       < 0.35 * Math.max(p.body.trunk, q.body.trunk)));
+}
+
+// Whether someone is in view, without the flicker. Feet at the edge of the picture come and go many times
+// a second, so it takes a steady look to change the answer: about 0.4 s, and one that is half right keeps the old one.
+export class Sight {
+  constructor(){ this.is = false; this.share = 0; this.at = null; this.near = 0; this.here = false; }
+  // seen: part of them is in the picture
+  update(whole, now, seen = whole){
+    const passed = this.at === null ? 0 : Math.min(200, now - this.at); this.at = now;
+    this.share += (Number(whole) - this.share) * (1 - Math.exp(-passed / 300));
+    if (this.share > .7) this.is = true; else if (this.share < .25) this.is = false;
+    this.near += (Number(seen) - this.near) * (1 - Math.exp(-passed / 300));
+    if (this.near > .7) this.here = true; else if (this.near < .25) this.here = false;
+    return this.is;
+  }
+  get state(){ return this.is ? 'ok' : this.here ? 'cut' : 'gone'; }
 }
 
 // The tracker lists people in any order, so remember who stood where.

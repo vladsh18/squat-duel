@@ -1,3 +1,16 @@
+// What the game calls someone who has not given a name yet. Short, friendly, and easy to tell apart on the screen.
+export const ANIMALS = [['Fox', 'שועל'], ['Panda', 'פנדה'], ['Tiger', 'טיגריס'], ['Koala', 'קואלה'], ['Eagle', 'עיט'], ['Dolphin', 'דולפין'],
+  ['Zebra', 'זברה'], ['Lion', 'אריה'], ['Falcon', 'בז'], ['Otter', 'לוטרה'], ['Bear', 'דוב'], ['Penguin', 'פינגווין'], ['Leopard', 'נמר'],
+  ['Kangaroo', 'קנגורו'], ['Gorilla', 'גורילה'], ['Llama', 'למה'], ['Owl', 'ינשוף'], ['Rhino', 'קרנף'], ['Wolf', 'זאב'], ['Turtle', 'צב']];
+// One that nobody has. taken: names in use. After all of them come "Fox 2" and so on.
+export function madeName(lang, taken, random = Math.random){
+  const all = ANIMALS.map(a => a[Number(lang === 'he')]);
+  for (let n = 1; ; n++){
+    const free = all.map(a => n > 1 ? `${a} ${n}` : a).filter(a => !taken.includes(a));
+    if (free.length) return free[Math.floor(random() * free.length)];
+  }
+}
+
 // Common first names, so a spoken name can be matched instead of guessed from
 // scratch. Names that are not here still work: they are written as heard and
 // confirmed out loud. Add your own freely.

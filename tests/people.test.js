@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Seats, onePerPerson, readBody } from '../src/people.js';
+import { Seats, onePerPerson, readBody, Sight } from '../src/people.js';
 
 // a standing person whose middle is at `across` in the camera picture (not mirrored)
 const points = (across, { feet = 0.9, sees = 0.9 } = {}) => {
@@ -49,4 +49,12 @@ test('nobody in view changes nothing', () => {
   const s = new Seats(); s.take(at(0.3, 0.7));
   assert.deepEqual(s.take([]), [null, null]);
   assert.deepEqual(places(s.take(at(0.7, 0.3))), [0.3, 0.7]);
+});
+test('feet that come and go do not make the player come and go', () => {
+  const sight = new Sight(); let now = 0, changes = 0;
+  const go = (ms, whole) => { for (const end = now + ms; now < end; now += 33){ const was = sight.is; if (sight.update(whole, now) !== was) changes++; } };
+  go(600, true); assert.equal(sight.is, true);
+  for (let i = 0; i < 50; i++){ go(100, false); go(100, true); }
+  assert.equal(changes, 1); go(200, false); assert.equal(sight.is, true, 'a short gap'); go(500, false); assert.equal(sight.is, false);
+  go(150, true); assert.equal(sight.is, false, 'a short look'); go(400, true); assert.equal(sight.is, true);
 });

@@ -10,7 +10,7 @@ export function script(lang){
   const he = lang === 'he', all = new Map(), add = text => { const key = pieces.key(text); if (key && !all.has(key)) all.set(key, text.trim()); };
   for (const [key, line] of Object.entries(LINES[lang]))
     for (const who of [0, 1]) for (const apart of [0, 1, 4]) for (const behind of [0, 3]) for (const game of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
-      for (const friends of [true, false]) for (const told of [true, false]) for (const n of ['count', 'photoPick'].includes(key) ? [1, 2, 3, 4, 5] : [HOLE]) for (const secs of [15, 30, 60, 90])
+      for (const friends of [true, false]) for (const told of [true, false]) for (const n of key === 'count' ? [1, 2, 3, 4, 5] : [HOLE]) for (const secs of [15, 30, 60, 90])
         for (const color of key === 'whoPlays' ? Object.values(COLORS).map(c => c[Number(he)]) : [HOLE]){
           const score = value => ({ valueOf: () => value, toString: () => HOLE });         // counts like a number, reads as a hole
           for (const text of [line({ who, apart, behind, game, friends, told, n, secs, color, name: HOLE, names: HOLE, heard: HOLE, a: score(9 + apart), b: score(9) })].flat())

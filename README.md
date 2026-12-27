@@ -47,7 +47,7 @@ You run the game by talking to it. If the music is too loud, use your arms.
 | "Next" | Raise one arm |
 | "Back" | Cross your arms |
 
-Tell it your name once and it will recognize you next time. If you skip that, you play as your color, and you can add or change a name later. It keeps the scores, so nobody can argue about who won last week.
+You don't have to sign up. After your first game you're on the leaderboard with a photo and a made-up name like "Otter", and the game recognizes you next time. You can change the name whenever you like. It keeps the scores, so nobody can argue about who won last week.
 
 ## Privacy
 

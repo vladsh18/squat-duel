@@ -60,3 +60,9 @@ test('one game can be cut out of a long evening', () => {
   const one = JSON.parse(log.toJSON(250.4));
   assert.deepEqual(one.events.map(e => e.t), [300, 400]); assert.deepEqual(one.frames.map(f => f[0]), [300, 400]);
 });
+test('outside the match only every 4th look is kept, so a long evening fits', () => {
+  const log = new DebugLog(), w = Array.from({ length: 33 }, () => ({ x: 0, y: 0, z: 0 }));
+  for (const phase of ['SETUP', 'READY', 'COUNT', 'PLAY', 'PAUSE']) for (let i = 0; i < 40; i++) log.frame(i, phase, [w, w]);
+  const kept = phase => log.frames.filter(f => f[1] === phase).length;
+  assert.deepEqual(['SETUP', 'READY', 'COUNT', 'PLAY', 'PAUSE'].map(kept), [10, 10, 40, 40, 40]);
+});

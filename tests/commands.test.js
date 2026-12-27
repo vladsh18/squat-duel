@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PHRASES, SPELLED, clear, decide, pickName } from '../src/commands.js';
+import { PHRASES, SPELLED, STRICT, clear, decide, pickName } from '../src/commands.js';
 import { NAMES } from '../src/names.js';
 
 test('a clear command is obeyed', () => {
@@ -13,6 +13,17 @@ test('unlikely or undecided speech is not a command', () => {
   assert.equal(decide([{ what: 'start', score: -13 }]), null);
   assert.equal(decide([{ what: 'start', score: -3 }, { what: 'stop', score: -4 }]), null);
   assert.equal(decide([]), null);
+});
+// Measured in a real match: people talked, and the clock stopped twice.
+test('talk during a round does not pause it, a real "pause" does', () => {
+  for (const heard of [[['חכה', -9.2], ['רגע', -10.6], ['סיום', -11.9]], [['Stop', -8], ['סיום', -11.7]], [['Stop', -7.6]]]){
+    const list = heard.map(([text, score]) => ({ what: 'pause', text, score })); assert.equal(decide(list, STRICT), null);
+  }
+  for (const score of [-1.4, -3.8, -5.3, -6.7]) assert.ok(decide([{ what: 'pause', text: 'הפסקה', score }], STRICT));
+  assert.ok(!clear([{ what: 'pause', text: 'הפסקה', score: -8 }], STRICT), 'close to the limit: wait for the whole word');
+});
+test('no spoken word changes the language', () => {
+  assert.ok(!('english' in PHRASES) && !('hebrew' in PHRASES));
 });
 // Scores the model gave to a clear voice. It likes the common word "סיום" also when someone says "שיאים".
 const said = (...list) => list.map(([text, score]) => ({ what: Object.keys(PHRASES).find(w => PHRASES[w].he.includes(text)), text, score }));

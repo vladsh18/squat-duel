@@ -1,6 +1,6 @@
 {
   "name": "squat-duel",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "description": "Two players, one webcam: most correct squats wins.",
   "keywords": [

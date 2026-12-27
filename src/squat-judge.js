@@ -43,12 +43,14 @@ function kneeAngle(w, leg){
   return Math.acos(Math.min(1, Math.max(-1, cosine))) * 180 / Math.PI;
 }
 
+// The more bent knee, in degrees: about 170 when standing, 90 on a chair.
+export const knees = frames => Math.min(...LEGS.map(leg => median(frames.map(w => kneeAngle(w, leg)))));
+
 // Learns one player's standing pose. Returns null if they were not standing up
 // straight: a crouched reference would make shallow squats look deep.
 export function calibrate(frames, { minFrames = 15, minKnee = 150 } = {}){
   if (frames.length < minFrames) return null;
-  const knees = LEGS.map(leg => median(frames.map(w => kneeAngle(w, leg))));
-  if (Math.min(...knees) < minKnee) return null;
+  if (knees(frames) < minKnee) return null;
 
   const ups = frames.map(w => span(w, ANKLES, HIPS));
   const middle = vector(axis => median(ups.map(up => up[axis]))), size = len(middle);

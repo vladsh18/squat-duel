@@ -1,10 +1,10 @@
-// Picks a profile photo: judges many looks at one face and offers the best few.
+// Picks a profile photo: judges many looks at one face, and puts the best first.
 // Nothing here is a model. What a model has to see (eyes, smile, head turn) comes in as numbers.
 export const PHOTO = {
   high: 100,                              // camera pixels from forehead to chin: enough detail to be worth showing
   shut: 0.5,                              // closed eyes score above this, laughing eyes below it
   turn: 20, dark: 55, bright: 215, uneven: 0.5, sharp: 0.5,
-  picks: 3, apart: 600,                   // how many to offer, and ms between them. Two never rule out a third within most
+  picks: 3, apart: 600,                   // how many good ones to wait for, and ms between them. Two never rule out a third within most
   every: 150, most: 3000,                 // ms between pictures, and the longest that taking them lasts
   nearer: 1.15, walk: 2000,               // a face this much bigger is still walking up. For so many ms that starts it over
   smile: 0.5,                             // a real smile scores .8, a neutral face about .1
@@ -50,6 +50,11 @@ export function weigh(pixels, side){
     edges += Math.abs(4 * grey[i] - grey[i - 1] - grey[i + 1] - grey[i - side] - grey[i + side]);
   }
   return { light: (left + right) / grey.length, uneven: Math.abs(left - right) / (Math.max(left, right) || 1), edges: edges / (side - 2) ** 2 };
+}
+
+// How straight a face looks at the camera, from its marks: 1 when the nose is halfway between the eyes, 0 from the side.
+export function facing({ marks: [a, b, nose], wide }){
+  return Math.max(0, 1 - Math.abs((a[0] + b[0]) / 2 - nose[0]) / wide * 5);
 }
 
 // matrix: the head's position, column by column. Returns degrees away from facing the camera.

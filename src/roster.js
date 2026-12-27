@@ -1,10 +1,9 @@
 // The players this computer knows: name, face numbers, a small photo and results.
-// Kept in this browser only, and only for players who said yes.
+// Kept in this browser only, once someone has finished a game. ✕ in the leaderboard deletes it.
 import { store as kept } from './store.js';
 const KEY = 'sd_players', KEEP = 8;                       // face samples per player
 // In a test with 186 people and small faces, .50 found 98 in 100 known players and mistook about 3 in 100 strangers.
-// Between maybe and least the game asks "Dana?" instead of deciding by itself.
-export const SAME = { least: 0.50, lead: 0.06, maybe: 0.36 };
+export const SAME = { least: 0.50, lead: 0.06 };
 
 export const likeness = (a, b) => a.reduce((sum, v, i) => sum + v * b[i], 0);
 const middle = list => [...list].sort((a, b) => a - b)[list.length >> 1];
@@ -25,13 +24,6 @@ export class Roster {
       .map(player => ({ player, sure: middle(faces.map(f => closest(player, f))) })).sort((a, b) => b.sure - a.sure);
     return first.sure >= SAME.least && first.sure - (second?.sure ?? -1) >= SAME.lead ? first : null;
   }
-  // Probably this player, but not surely enough to decide without asking. not(player): already ruled out.
-  guess(faces, not = () => false){
-    if (!faces.length) return null;
-    const [best] = this.players.filter(p => p.faces.length && !not(p))
-      .map(player => ({ player, sure: middle(faces.map(f => closest(player, f))) })).sort((a, b) => b.sure - a.sure);
-    return best?.sure >= SAME.maybe ? best.player : null;
-  }
   add(name, faces, photo){
     const known = this.players.find(p => p.name === name && middle(faces.map(f => closest(p, f))) > 0.25);
     if (known){                                            // the same person in other light: learn it
@@ -43,6 +35,15 @@ export class Roster {
     this.players.push(player); this.save();
     return player;
   }
+  // Someone new, with a name the game made up (made). Not saved: that is for enroll, after their first game.
+  fresh(name, faces, photo, color){
+    return { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, name, faces, photo, color, made: true, duels: 0, wins: 0, best: {} };
+  }
+  has(player){ return this.players.includes(player); }
+  enroll(player){
+    if (this.has(player)) return true;
+    player.name = this.free(player.name); player.faces = player.faces.slice(-KEEP); this.players.push(player); return this.save();
+  }
   free(name, except){                                       // "Dana 2" when there already is a Dana
     let label = name;
     for (let n = 2; this.players.some(p => p !== except && p.name === label); n++) label = `${name} ${n}`;
@@ -50,7 +51,7 @@ export class Roster {
   }
   rename(player, name){
     name = name.trim().slice(0, 16);
-    if (name){ player.name = this.free(name, player); this.save(); }
+    if (name && name !== player.name){ player.name = this.free(name, player); delete player.made; this.enroll(player); this.save(); }
     return player.name;
   }
   // Someone said who they are. Their face today helps next time, unless it cannot be them.

@@ -2,7 +2,7 @@
 import * as ort from '../vendor/onnxruntime/ort.wasm.min.mjs';
 import { Whisper } from './whisper.js';
 import { FaceReader } from './faces.js';
-import { PHRASES, SPELLED, clear, decide, pickName } from './commands.js';
+import { LIMITS, PHRASES, SPELLED, STRICT, clear, decide, pickName } from './commands.js';
 import { NAMES } from './names.js';
 
 const vendor = new URL('../vendor/', import.meta.url).href;
@@ -40,9 +40,9 @@ async function commands(w, sound, allowed, same = {}, own = ''){
 const JOBS = {
   loadEars: async () => { const w = await ears(); await w.score(await w.listen(new Float32Array(16000)), 'en', ['Start']); return ort.env.wasm.numThreads; },
   loadEyes: async () => { await eyes(); },
-  async command({ pcm, allowed, same, own }){
-    const w = await ears(), sound = await w.listen(pcm), heard = await commands(w, sound, allowed, same, own);
-    return { command: decide(heard), clear: clear(heard), heard: heard.slice(0, 3) };
+  async command({ pcm, allowed, same, own, strict }){
+    const limits = strict ? STRICT : LIMITS, w = await ears(), sound = await w.listen(pcm), heard = await commands(w, sound, allowed, same, own);
+    return { command: decide(heard, limits), clear: clear(heard, limits), heard: heard.slice(0, 3) };
   },
   async name({ pcm, allowed, lang, known, wrong, own }){
     const w = await ears(), sound = await w.listen(pcm);

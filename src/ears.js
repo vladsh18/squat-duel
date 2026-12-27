@@ -80,11 +80,20 @@ export class Ears {
   // music(): true while the game plays music.
   // onSpeech(early, whole): whole is a promise of all the sound, or null if they were not finished
   constructor({ onSpeech, deaf, music = () => false }){ Object.assign(this, { onSpeech, deaf, music }); this.cutter = new Cutter(); this.level = 0; }
+  // Made once, before the microphone is switched on, and kept. Making it while the microphone is on blocked the page
+  // for 3.4 seconds on a Mac, each time the camera was turned on.
+  static #audio = null;
+  static prepare(){
+    return Ears.#audio ??= (async () => {
+      const audio = new AudioContext({ sampleRate: RATE });
+      await audio.audioWorklet.addModule(new URL('./ear-worklet.js', import.meta.url)); return audio;
+    })().catch(problem => { Ears.#audio = null; throw problem; });
+  }
   async open(stream){
     this.stream = stream;
-    this.audio = new AudioContext({ sampleRate: RATE });
-    await this.audio.audioWorklet.addModule(new URL('./ear-worklet.js', import.meta.url));
-    const tap = new AudioWorkletNode(this.audio, 'tap', { numberOfOutputs: 0, processorOptions: { step: STEP } });
+    this.audio = await Ears.prepare();
+    if (!this.stream) return;                                                      // closed again meanwhile
+    const tap = this.tap = new AudioWorkletNode(this.audio, 'tap', { numberOfOutputs: 0, processorOptions: { step: STEP } });
     tap.port.onmessage = ({ data }) => {
       if (this.deaf()){ this.cutter.drop(); this.level = 0; this.settle?.(null); return; }
       const news = this.cutter.add(data, this.music());
@@ -92,8 +101,12 @@ export class Ears {
       if (news?.early) this.onSpeech(news.early, new Promise(settle => { this.settle = settle; }));
       else if (news) this.settle(news.whole);
     };
-    this.audio.createMediaStreamSource(stream).connect(tap);
+    this.source = this.audio.createMediaStreamSource(stream); this.source.connect(tap);
     await this.audio.resume();
   }
-  close(){ this.settle?.(null); this.stream?.getTracks().forEach(t => t.stop()); this.audio?.close(); this.stream = this.audio = null; }
+  close(){
+    this.settle?.(null); this.stream?.getTracks().forEach(t => t.stop());
+    this.source?.disconnect(); if (this.tap) this.tap.port.onmessage = null;
+    this.audio?.suspend(); this.stream = this.audio = null;
+  }
 }
