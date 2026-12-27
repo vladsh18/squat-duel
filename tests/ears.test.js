@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Cutter } from '../src/ears.js';
-import { melPicture, Tokens } from '../src/whisper.js';
+import { melPicture, shortlist, Tokens } from '../src/whisper.js';
 import { fit, strongestFace } from '../src/faces.js';
 
 const step = loud => Float32Array.from({ length: 320 }, (_, i) => loud * Math.sin(i / 3));
@@ -47,6 +47,12 @@ test('the mel picture shows a tone in one band', () => {
 test('text survives the trip through tokens, in both languages', () => {
   const t = new Tokens(readFileSync(new URL('../vendor/whisper/pieces.txt', import.meta.url), 'utf8'));
   for (const text of ['Start the game', '30 seconds', 'להתחיל', 'עוד פעם']) assert.equal(t.decode(t.encode(text)), text);
+});
+test('phrases that begin alike stay together, so many of them cannot push the others out', () => {
+  const ranked = [...Array(9).fill('sh'), 's', 's', 'a', 'b', 'c'].map((head, i) => ({ text: head + i, head }));
+  assert.equal(shortlist(ranked, 10, 4).length, 13);
+  assert.deepEqual(shortlist(ranked.slice(9), 1, 2), ['s9', 's10', 'a11']);
+  assert.equal(shortlist(ranked, 99, 4).length, 14);
 });
 test('face marks give back the turn and scale that made them', () => {
   const places = [[38.2946, 51.6963], [73.5318, 51.5014], [56.0252, 71.7366], [41.5493, 92.3655], [70.7299, 92.2041]];

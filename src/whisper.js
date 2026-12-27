@@ -83,6 +83,13 @@ export class Tokens {
   }
 }
 
+// Phrases with the same first piece (head) are equally likely so far, so all of them stay or none. Takes at least
+// `keep` phrases and at least `heads` different beginnings: nine Hebrew commands on one screen start with "ש".
+export function shortlist(ranked, keep, heads){
+  const seen = new Set(), end = ranked.findIndex(({ head }, i) => !seen.has(head) && (i >= keep && seen.size >= heads || !seen.add(head)));
+  return ranked.slice(0, end < 0 ? undefined : end).map(({ text }) => text);
+}
+
 /* ------------------------------ the recognizer ------------------------------ */
 export class Whisper {
   // read(name) returns the bytes of a model file
@@ -119,10 +126,11 @@ export class Whisper {
     }
     return { text: this.tokens.decode(said), sure, length: said.length + 1 };
   }
-  // The phrases whose first piece fits best: a quick way to shorten a long list.
-  async likeliest(sound, lang, phrases, keep){
+  // The phrases whose first piece fits best: a quick way to shorten a long list. For heads see shortlist().
+  async likeliest(sound, lang, phrases, keep, heads = 0){
     const next = await this.#next(sound, [START[lang]], [[0, START[lang].length - 1]]);
-    return phrases.map(t => [t, next(0, this.tokens.encode(t)[0])]).sort((a, b) => b[1] - a[1]).slice(0, keep).map(([t]) => t);
+    const ranked = phrases.map(text => ({ text, head: this.tokens.encode(text)[0] })).sort((a, b) => next(0, b.head) - next(0, a.head));
+    return heads ? shortlist(ranked, keep, heads) : ranked.slice(0, keep).map(({ text }) => text);
   }
   // How likely each known phrase is, as a log probability.
   async score(sound, lang, phrases){
