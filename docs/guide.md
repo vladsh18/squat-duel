@@ -108,7 +108,7 @@ Chrome keeps them, on the computer you play on. That includes names, face data, 
 | Play in another browser, Chrome profile or computer | Stay where they were, and the new place starts empty |
 | Play in an Incognito window | Are forgotten when you close it |
 
-**To delete one player,** open the leaderboard and click the ✕ next to their name. Their face, photo and scores are removed from the computer.
+**To delete one player,** open the leaderboard and click the ✕ next to their name. Their face, photo and scores are removed from the computer. The game won't save them again while it stays open. After you close it, it has forgotten them completely, so it treats them as a new player.
 
 **To delete everything,** open Chrome's settings and go to Privacy and security, Third-party cookies, "See all site data and permissions". Search for "localhost" and click the bin next to it. This can't be undone.
 

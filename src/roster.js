@@ -9,6 +9,14 @@ export const likeness = (a, b) => a.reduce((sum, v, i) => sum + v * b[i], 0);
 const middle = list => [...list].sort((a, b) => a - b)[list.length >> 1];
 const closest = (player, face) => Math.max(...player.faces.map(f => likeness(f, face)));
 
+// Faces of people who don't want to be saved: they chose "just play", or were deleted. In memory only, gone with the page.
+// Being unsure counts as a no, so this needs far less likeness than recognizing someone.
+export class Refusals {
+  faces = [];
+  add(faces){ this.faces.push(...faces); }
+  covers(faces){ return !!faces.length && !!this.faces.length && middle(faces.map(f => closest(this, f))) > 0.25; }
+}
+
 export class Roster {
   constructor(store = kept){
     this.store = store;

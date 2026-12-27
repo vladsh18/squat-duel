@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Roster, likeness } from '../src/roster.js';
+import { Roster, Refusals, likeness } from '../src/roster.js';
 import { ANIMALS, madeName } from '../src/names.js';
 
 const memory = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; };
@@ -66,4 +66,14 @@ test('damaged or blocked storage does not stop the game', () => {
   const full = new Roster({ getItem: () => null, setItem(){ throw new Error('full'); } });
   assert.equal(full.add('Dana', looks(1), '').name, 'Dana');
   assert.ok(likeness(face(1), face(1)) > .99);
+});
+test('whoever does not want to be saved is remembered while the page is open, and being unsure counts as a no', () => {
+  const no = new Refusals(), at = turn => [Math.cos(turn), Math.sin(turn)];
+  assert.equal(no.covers([at(0)]), false);
+  no.add([]); assert.equal(no.covers([at(0)]), false);
+  no.add([at(0)]);
+  assert.equal(no.covers([]), false);
+  assert.ok(no.covers([at(0), at(.2), at(-.2)]));
+  assert.ok(likeness(at(0), at(1.2)) < .5 && no.covers([at(1.2)]));          // too unlike to recognize, still not saved
+  assert.equal(no.covers([at(1.5), at(1.55), at(1.6)]), false);
 });

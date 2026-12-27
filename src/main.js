@@ -19,7 +19,7 @@ import { Brain } from './brain.js';
 import { VIEW } from './faces.js';
 import { Booth } from './booth.js';
 import { PHOTO, facing, weigh } from './photo.js';
-import { Roster, likeness, SAME } from './roster.js';
+import { Roster, Refusals, likeness } from './roster.js';
 import { DebugLog } from './debug-log.js';
 import { Games, Logs } from './games.js';
 import { madeName } from './names.js';
@@ -83,8 +83,8 @@ class Player {
   unmeasure(){ this.standing = this.spot = null; this.measuring.clear(); }      // both learned while they stand still
   settle(){ this.judge.reset(); this.depth = 0; this.reached = false; }
   // known: the saved player, or someone new who is saved after the game. guest: chose to play without a name. chosen: by
-  // hand, so the camera does not overrule it. kept: from the game before, until the camera has looked.
-  meet(){ this.known = null; this.guest = this.chosen = this.kept = false; this.faces = []; this.odd = 0; this.photo = null; this.faceAt = 0; }
+  // hand, so the camera does not overrule it. unread: said no to being saved before their face was read. kept: from the game before, until the camera has looked.
+  meet(){ this.known = null; this.guest = this.chosen = this.kept = this.unread = false; this.faces = []; this.odd = 0; this.photo = null; this.faceAt = 0; }
   get settled(){ return !!this.known || this.guest; }
   get look(){ return PALETTE[this.color]; }
   get name(){ return displayName(this); }
@@ -125,7 +125,7 @@ function newDuel(){
   if (ask) endAsking();
   toAsk = []; game = null;
   // a rematch starts with the same people, unless the camera then sees someone else
-  const same = games ? players.map(({ known, guest }) => ({ known, guest, kept: true })) : [];
+  const same = games ? players.map(({ known, guest, unread }) => ({ known, guest, unread, kept: true })) : [];
   players.forEach((p, i) => Object.assign((p.enter(), p), same[i]));
   callThem(); ordered = -Infinity;
   round = 1; played = overAt = 0; coach = new Coach(); invited = greeted = false;
@@ -275,6 +275,7 @@ function finish(){
   sound.play('over');
   if (a === b) guide.say('draw', { a }); else guide.say('win', { who: a > b ? 0 : 1, a: Math.max(a, b), b: Math.min(a, b), behind: players[a > b ? 0 : 1].behind });
   games++; ordered = -Infinity;
+  for (const p of players) if (p.known?.made && !p.chosen && !roster.has(p.known) && refusals.covers(p.known.faces)) wear(p, null);
   if (a + b > 0) players.forEach(p => { if (p.known && !roster.has(p.known)){ if (!roster.enroll(p.known)) note('error', { message: 'player: not saved, storage is full' }); note('joined', { player: p.seat, made: !!p.known.made }); } });
   game = a + b > 0 ? history.add({ secs: matchSecs, squats: [a, b], main: players.map(p => p.mainSquats),
     colors: players.map(p => p.color), misses: players.map(p => ({ ...p.misses })) }, [null, null]) : null;
@@ -530,8 +531,10 @@ function tick(now){
    Everyone's face is read while they get into place, and kept in memory for
    this duel. Known players get their name and color back. Someone new gets a
    made-up name and the best picture so far, and is saved once a game is over.
-   Whoever chose to play without a name is left alone (refused). */
-let brain = null, eyesReady = false, noEyes = false, refused = [];
+   Whoever chose to play without a name, or was deleted, is not saved again
+   unless they ask for it (refusals). */
+let brain = null, eyesReady = false, noEyes = false;
+const refusals = new Refusals();
 const headshot = new OffscreenCanvas(VIEW, VIEW).getContext('2d', { willReadFrequently: true });
 function meetPlayers(now){
   if (!eyesReady || brain.busy || !['SETUP', 'WHO', 'READY'].includes(phase)) return;
@@ -551,6 +554,7 @@ function meetPlayers(now){
     }
     p.odd = 0;
     at.push(face.vector); if (at.length > LOOKS_KEPT) at.shift();
+    if (p.guest && (p.chosen || p.unread)){ refusals.add([face.vector]); p.unread = false; }
     const good = facing(face) + weigh(photo.near(face), 64).edges / 40;            // looking this way, and sharp
     if (good > (p.photo?.good ?? -1)){ p.photo = { good, src: photo(face) }; if (p.known?.made && !roster.has(p.known)) p.known.photo = p.photo.src; }
     if (at.length >= LOOKS_NEEDED && (!p.settled || p.kept) && !p.chosen) recognise(p);
@@ -578,8 +582,8 @@ function recognise(p){
   if (kept && match?.player === p.known && match) return;
   if (match && rival.known === match.player && rival.kept) wear(rival, null), rival.guest = rival.kept = false;   // they changed sides
   if (!match || rival.known === match.player){
-    if (kept && (p.known ? near(p.known.faces) || !p.known.faces.length : near(refused) || !refused.length)) return;
-    wear(p, null); p.guest = !match && refused.some(f => likeness(f, face) > SAME.least);
+    if (kept && (p.known ? near(p.known.faces) || !p.known.faces.length : !refusals.faces.length)) return;
+    wear(p, null); p.guest = !match && refusals.covers(p.faces);
     if (!p.guest && p.faces.length >= LOOKS_KEPT) nameNew(p);
     return;
   }
@@ -603,7 +607,7 @@ function seatPlayer(p, player){
   const rival = players[1 - p.seat], before = p.known;
   if (player && rival.known === player){ wear(rival, p.known); rival.chosen = true; }          // they were mixed up: trade places
   wear(p, player); p.chosen = true;
-  if (player) roster.learn(player, p.faces); else if (p.faces.length) refused.push(p.faces.at(-1));
+  if (player) roster.learn(player, p.faces); else { refusals.add(p.faces); p.unread = !p.faces.length; }
   if (player && !player.color) roster.paint(player, p.color);
   note('seated', { player: p.seat, known: !!player, after: phase === 'RESULT' });
   if (phase === 'RESULT') creditGame();
@@ -1095,7 +1099,8 @@ function paintBoards(){
       const forget = make('button', 'forget', '✕'); forget.type = 'button'; forget.ariaLabel = t('del')+' '+p.name;
       forget.onclick = () => {
         if (!forget.classList.contains('sure')){ forget.classList.add('sure'); forget.textContent = t('sure'); setTimeout(paintBoards, 4000); return; }
-        roster.remove(p.id); for (const q of players) if (q.known === p){ q.known = null; q.guest = true; q.record = false; } callThem();
+        refusals.add(p.faces); roster.remove(p.id);
+        for (const q of players) if (q.known === p){ q.known = null; q.guest = q.chosen = true; q.record = false; } callThem();
         phase === 'RESULT' ? paintResult() : paintBoards();
       };
       const who = named('button', 'who', p.name); who.type = 'button'; who.title = t('doRename');
