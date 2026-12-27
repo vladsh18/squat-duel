@@ -1,7 +1,7 @@
 name: Tests
 on:
   push:
-    branches: [main]
+    branches: [main, "try/**"]
   pull_request:
 permissions:
   contents: read
@@ -18,3 +18,26 @@ jobs:
       - name: Bundled files are complete and untouched
         run: sha256sum -c SHA256SUMS
         working-directory: vendor
+  start:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: npm start opens a working game
+        shell: bash
+        run: |
+          npm start &
+          for i in {1..40}; do curl -s localhost:8777/ | grep -q '<title>Squat Duel</title>' && break; sleep 1; done
+          curl -s localhost:8777/ | grep '<title>Squat Duel</title>'
+          curl -s localhost:8777/vendor/whisper/encoder.onnx | cmp - vendor/whisper/encoder.onnx
+          curl -sI localhost:8777/ | grep -i 'cross-origin-embedder-policy: require-corp'
+      - name: The Mac app builds and works
+        if: runner.os == 'macOS'
+        run: pkill -f serve.pl; sleep 1; tools/mac/build.sh && tools/mac/try.sh

@@ -8,7 +8,7 @@ The most useful thing you can do is play it with someone and tell me what went w
 npm start
 ```
 
-Then open <http://localhost:8777>. There is nothing to install or build. It also works on Linux, as long as Perl is there.
+The game opens in Chrome, at <http://localhost:8777>. There is nothing to install or build. On Linux it needs Perl.
 
 ```bash
 npm test
@@ -43,6 +43,7 @@ You can try another depth limit on the same recording by adding `depth=0.7`. The
 | `src/store.js` | Saving in the browser |
 | `src/stage.js`, `src/art.js`, `src/style.css` | How it looks |
 | `src/brain-worker.js` | Runs the speech and face models |
+| `tools/mac/` | The Mac app. `build.sh` makes the download, `try.sh` checks it |
 | `tools/` | The local servers, and the script that made the models smaller |
 
 ## A few things to keep in mind

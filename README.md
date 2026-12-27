@@ -6,13 +6,21 @@ Two people stand in front of a webcam and do squats for a minute. The computer c
 
 ## Getting started
 
-You need a Mac or Windows computer with a webcam, and [Chrome](https://www.google.com/chrome/).
+You need a computer with a webcam, and [Chrome](https://www.google.com/chrome/).
 
-1. [Download the game](../../archive/refs/heads/main.zip) and unzip it.
-2. Double-click the start file. There is one for Mac and one for Windows.
-3. When Chrome opens, click "Turn on camera". That is the last time you need the mouse.
+**On a Mac** with macOS 13 or newer
 
-If your computer won't open the start file, see [what to do](docs/guide.md#the-computer-blocks-the-start-file).
+1. Download [Squat Duel for Mac](../../releases/latest/download/Squat-Duel-Mac.dmg) and open the file.
+2. Drag Squat Duel to Applications, and open it from there.
+
+**On Windows**
+
+1. Download [the game](../../archive/refs/heads/main.zip) and unzip it.
+2. Double-click "Start Squat Duel (Windows)".
+
+When Chrome opens, click "Turn on camera". That is the last time you need the mouse.
+
+The first time, your computer may warn you, because it doesn't know who made the game. Here is [what to click](docs/guide.md#the-computer-blocks-the-start-file).
 
 ## How to play
 
@@ -50,7 +58,7 @@ This is an early version. If something doesn't work, [open an issue](../../issue
 
 ## How it's built
 
-It's a web page that runs in Chrome. The start file opens it straight from your computer, with no online service behind it and nothing to compile.
+It's a web page that runs in Chrome. It opens straight from your computer, with no online service behind it and nothing to compile.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/built-dark.svg">
@@ -69,6 +77,18 @@ It's a web page that runs in Chrome. The start file opens it straight from your 
 | The music | Written in code, played by the browser |
 
 All of it is in the download, so nothing is fetched while you play. [Contributing](CONTRIBUTING.md) shows which file does what.
+
+## For developers
+
+With [Git](https://git-scm.com) and [Node](https://nodejs.org) you can also run the game from the code, on Mac, Windows or Linux:
+
+```bash
+git clone https://github.com/vladsh18/squat-duel.git
+cd squat-duel
+npm start
+```
+
+There is nothing to install or build first. To get a newer version, run `git pull`.
 
 ## License
 

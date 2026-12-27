@@ -1,6 +1,6 @@
 {
   "name": "squat-duel",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "Two players, one webcam: most correct squats wins.",
   "keywords": [
@@ -20,7 +20,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "start": "perl tools/serve.pl 8777",
+    "start": "node tools/start.mjs",
     "test": "node --test tests/*.test.js",
     "replay": "node tools/replay.mjs"
   }

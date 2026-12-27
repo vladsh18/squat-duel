@@ -3,3 +3,4 @@ node_modules/
 .claude/
 launch/
 squat-duel-log-*.json
+dist/

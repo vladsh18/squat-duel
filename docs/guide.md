@@ -10,13 +10,13 @@
 
 ## The computer blocks the start file
 
-This happens the first time, because the file came from the internet.
+This happens the first time, because the game came from the internet and your computer doesn't know who made it.
 
-**On a Mac**, you get a warning with a "Done" button. Click it (not "Move to Trash"). Then open System Settings, go to Privacy & Security, scroll down and click "Open Anyway".
+**On a Mac**, you get a warning with a "Done" button. Click it (not "Move to Trash"). Then open System Settings, go to Privacy & Security, scroll down and click "Open Anyway". You only do this once for each version.
 
 **On Windows**, click "More info" and then "Run anyway".
 
-A small text window opens next to the game. Leave it open while you play. Closing it stops the game.
+A small window opens next to the game. Leave it open while you play. Closing it stops the game.
 
 ## Setting up
 
@@ -98,7 +98,7 @@ Chrome keeps them, on the computer you play on. That includes names, face data, 
 
 | If you do this | Your scores |
 |:--|:--|
-| Delete or move the game folder, or download a newer version | Stay |
+| Delete or move the game, or download a newer version | Stay |
 | Clear Chrome's browsing data, including cookies and site data | Are deleted |
 | Play in another browser, Chrome profile or computer | Stay where they were, and the new place starts empty |
 | Play in an Incognito window | Are forgotten when you close it |
