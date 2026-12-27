@@ -356,3 +356,19 @@ test('a question or an instruction that still waited is dropped when the game mo
   const t = calm(); t.guide.say('still'); t.guide.say('whoPlays', { color: 'Blue' }); t.guide.movedOn(); t.finish(); t.wait(5000);
   assert.equal(t.said.length, 1);
 });
+test("the computer's Hebrew voice gets vowel marks on words it reads wrong", () => {
+  const spoken = (key, vars) => { const t = setup('he'); t.guide.say(key, vars); return t.texts().at(-1); };
+  assert.match(spoken('win', { who: 0, a: 14, b: 12 }), /בַּמָּקוֹם הראשון/);
+  const ask = spoken('whoPlays', { color: 'ירוק' });
+  assert.match(ask, /^מי מְשַׂחֵק בְּיָרוֹק\?/); assert.match(ask, /בלי שֵׁם\.$/);
+  assert.match(spoken('ready', { game: 2, names: 'דנה' }), /^משחק שֵׁנִי\./);
+});
+test('"there" and a game keep their own reading, and so do longer words', () => {
+  const t = setup('he'); t.guide.say('wait', { who: 0 }); assert.match(t.texts().at(-1), /בדיוק שם\.$/);
+  const u = setup('he'); u.guide.say('more'); assert.match(u.texts().at(-1), /^עוד משחק\?/);
+  const w = setup('he'); w.guide.say('hello', { heard: 'כנרת' }); assert.equal(w.texts().at(-1), 'היי כנרת.');
+});
+test('with vowel marks the voice still stops at the end of the sentence', () => {
+  const t = setup('he'); t.guide.say('whoPlays', { color: 'ירוק' }); t.guide.enough();
+  const line = t.said.at(-1); t.word(line.text.indexOf('אפשר')); assert.ok(line.cut);
+});

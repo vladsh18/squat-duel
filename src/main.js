@@ -94,7 +94,7 @@ const players = (new Set(chosen).size === 2 ? chosen : ['blue', 'yellow']).map((
 const seats = new Seats(), roster = new Roster(), log = new DebugLog(), logs = new Logs(), history = new Games(roster, { logs });
 const video = $('camera'), stage = new Stage($('overlay'), video), sound = new Sound(), music = new Music(() => sound.audio);
 const note = (type, data) => log.event(performance.now(), type, data);
-const clips = new Clips();                      // English is recorded. Hebrew still uses the computer's own voice
+const clips = new Clips();                      // English is recorded. Hebrew is spoken by the computer's own voice
 const guide = new Guide({ recorded: clips, onSay: key => note('say', { key, lang: guide.lang }) });
 
 /* -------------------------------- match -------------------------------- */
