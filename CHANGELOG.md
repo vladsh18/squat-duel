@@ -7,6 +7,8 @@
 - Getting ready is quicker. Each player is measured on their own, so nobody has to start over when the other one moves.
 - Talking during a round no longer pauses it by accident.
 - The language only changes when you click it.
+- The word on every button is now something you can say. "Exit" really exits, after asking once more.
+- When the game asks something, "yes", "OK" or "right" is enough.
 - A squat you're in the middle of when the time runs out now counts.
 - The countdown stops if someone walks away, and carries on when they're back.
 - If you're sitting or crouching, the game asks you to stand up instead of telling you to step back.

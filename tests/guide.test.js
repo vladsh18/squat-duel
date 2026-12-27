@@ -81,7 +81,7 @@ test('results always include both scores', () => {
 const TEACHES = { ready: ['start'], sayStart: ['start'], paused: ['resume', 'stop'], more: ['again'], whoPlays: ['guest'],
                   photoCome: ['skip'], photoAgain: ['skip'] };
 // Command words that cannot be avoided: said at a moment when nobody could mean them, or they are the plain word for it.
-const TOLERATED = { go: ['start'], stepBack: ['back'], back: ['back'], checkName: ['yes'], photoKept: ['yes'], measured: [60], soon: [60], sudden: [60], length: [60] };
+const TOLERATED = { go: ['start'], stepBack: ['back'], back: ['back'], checkName: ['yes'], photoKept: ['yes'], measured: [60], soon: ['start', 60], sudden: [60], length: [60] };
 const inside = (text, lang) => {
   const say = s => ` ${s.toLowerCase().replace(/[^\p{L}\p{N}' ]/gu, ' ').replace(/\s+/g, ' ')} `;
   return Object.entries(PHRASES).filter(([, ways]) => ways[lang].some(way => say(text).includes(say(way)))).map(([what]) => what);
@@ -99,7 +99,8 @@ test('every question and instruction names the exact words the game listens for'
 });
 test('no other line contains a command, so the game cannot order itself around', () => {
   each((text, key, lang) => {
-    const fine = [...TEACHES[key] ?? [], ...TOLERATED[key] ?? []].map(String);
+    // "right" is also a direction. It means yes only after a question, and the microphone is closed while the game talks
+    const fine = ['yes', ...TEACHES[key] ?? [], ...TOLERATED[key] ?? []].map(String);
     assert.deepEqual(inside(text, lang).filter(what => !fine.includes(what)), [], `${lang} ${key}: ${text}`);
   });
 });

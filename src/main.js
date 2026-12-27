@@ -602,12 +602,14 @@ function wear(p, player){
   p.known = player; p.guest = !player; callThem();
   if (player && !['RESULT', 'BOARD'].includes(phase) && PALETTE[player.color] && players[1 - p.seat].color !== player.color){ p.color = player.color; paintColors(); }
 }
+// This player is not saved, now or in a rematch, unless they ask for it. stored: what was known of their face before.
+function refuse(p, stored = []){ const all = [...stored, ...p.faces]; refusals.add(all); p.unread = !all.length; }
 // Chosen by hand, before or after a game. player: a saved one, or null to play without a name.
 function seatPlayer(p, player){
   const rival = players[1 - p.seat], before = p.known;
   if (player && rival.known === player){ wear(rival, p.known); rival.chosen = true; }          // they were mixed up: trade places
   wear(p, player); p.chosen = true;
-  if (player) roster.learn(player, p.faces); else { refusals.add(p.faces); p.unread = !p.faces.length; }
+  if (player) roster.learn(player, p.faces); else refuse(p);
   if (player && !player.color) roster.paint(player, p.color);
   note('seated', { player: p.seat, known: !!player, after: phase === 'RESULT' });
   if (phase === 'RESULT') creditGame();
@@ -619,7 +621,7 @@ function seatPlayer(p, player){
    Nobody has to answer anything to play. This panel is for changing players,
    from READY and RESULT, and names, from the leaderboard and RESULT.
    ask: { p, step: pick | name | check, options, at, heard } or { p, shoot }. */
-let toAsk = [], ask = null, invitedMore = false;
+let toAsk = [], ask = null, invitedMore = false, moreAt = 0;
 const OTHERS = 3;                                             // saved players shown at once
 const NEW = { does: 'join', word: 'newPlayer' }, GUEST = { does: 'guest', word: 'doGuest' };
 
@@ -651,7 +653,7 @@ function stepAsk(now){
   if (ask?.step === 'check' && waited(now, 'name' + ask.heard, 'yes', KEEP_MS)) return acceptName(ask.heard);
   if (ask || !guide.quietFor(900) || speaking() || phase !== 'RESULT') return;    // a choice waits as long as it takes
   if (toShoot.length) return shoot(toShoot.shift(), 'photoAgain');
-  if (!invitedMore && listening === 'on') invitedMore = guide.say('more');
+  if (!invitedMore && listening === 'on') { invitedMore = guide.say('more'); moreAt = now; }
 }
 function playAsColor(){ const { p } = ask; seatPlayer(p, null); closeAsk('justPlay', { color: guide.colorOf(p.color) }); }
 // done with this question, on to the next one
@@ -682,7 +684,7 @@ function answer({ command, name }){
   if (ask.step === 'pick'){
     if (what === 'next') return moveTo((ask.at + 1) % ask.options.length);
     if (what === 'me' || what === 'yes') return take(ask.options[ask.at]);
-    const hit = ask.rename && ask.options.find(o => o.player.name === name);
+    const hit = name && ask.options.find(o => o.player?.name === name);     // the name on one of the cards
     if (hit) return take(hit);
   }
   if (!name || what || ask.rename && ask.step === 'pick'){                // not understood: twice is enough, then the screen has to do
@@ -841,10 +843,12 @@ function waysNow(){
 // "Stop" and "back" often do the same: count them as one, under the word on the bar.
 function sameHere(){
   const orders = Object.entries(ORDERS[phase]), bar = waysNow().map(w => w.does);
-  return Object.fromEntries(orders.map(([what, does]) => {
+  const same = Object.fromEntries(orders.map(([what, does]) => {
     const twins = orders.filter(([, d]) => d === does).map(([w]) => w);
     return [what, twins.find(w => bar.includes(w)) ?? twins[0]];
   }));
+  for (const [said, means] of Object.entries(answers())) same[said] = same[means] ?? means;
+  return same;
 }
 // Voice, signs, buttons and keys all end up here. by: how, for the log, where nothing else notes it.
 function act(what, who, by = 'button'){
@@ -867,6 +871,14 @@ for (const now of ['START', 'SETUP', 'READY', 'PAUSE', 'RESULT', 'BOARD'])
   Object.assign(ORDERS[now], { noMusic: () => setMusic('off'), softMusic: () => setMusic('low'), music: () => setMusic('normal') });
 // where a question stands, to notice when it moved on while someone was speaking
 const SPOKEN = { PLAY: ['pause', 'stop'] };                 // fewer words during a round, and they have to be clearer
+// "Yes", "OK" or "right" answers what the game just asked. Unasked it means nothing: people say it to each other all the time.
+const ANSWER_MS = 15000;                                     // from the start of the question
+function answers(){
+  const asked = at => performance.now() - at < ANSWER_MS;
+  const main = phase === 'READY' && invited && asked(invitedAt) ? 'start' : phase === 'RESULT' && invitedMore && asked(moreAt) ? 'again' : phase === 'COLORS' ? 'next' : '';
+  return sureNow() ? { yes: 'leave', no: 'stay' } : main ? { yes: main } : {};
+}
+const canLeave = () => !['COUNT', 'PLAY'].includes(phase);
 let unheard = 0;                                             // how often in a row nothing was understood
 const stand = () => ask?.shoot ? ask.shoot.step + ask.shoot.own : ask ? ask.step + (ask.heard ?? '') : null;
 let ears = null, hearing = false;
@@ -878,10 +890,10 @@ async function hear(early, whole){
   const from = phase, asking = ask, step = stand(), naming = asking && !asking.shoot && asking.step !== 'check';
   hearing = true;
   const think = pcm => (naming
-    ? brain.ask('name', { pcm, own: voice, lang: guide.lang === 'he' ? 'he' : 'en', known: roster.players.map(p => p.name), wrong: asking.wrong,
-        allowed: ['stop', 'back', ...asking.step === 'pick' ? ['next', ...asking.rename ? ['yes'] : ['me', 'join']] : [], ...asking.rename ? [] : ['guest']] })
-    : asking ? brain.ask('command', { pcm, own: voice, allowed: asking.shoot ? ['no', 'skip', 'stop', 'back'] : ['yes', 'no', 'stop', 'back'] })
-    : brain.ask('command', { pcm, allowed: SPOKEN[from] ?? Object.keys(ORDERS[from]), strict: from === 'PLAY', same: sameHere(), own: voice })).then(reply => ({ ...reply, ms: brain.lastMs }));
+    ? brain.ask('name', { pcm, own: voice, lang: guide.lang === 'he' ? 'he' : 'en', known: [...new Set([...roster.players, ...asking.options.map(o => o.player).filter(Boolean)].map(p => p.name))], wrong: asking.wrong,
+        allowed: ['stop', 'back', 'leave', ...asking.step === 'pick' ? ['next', 'yes', ...asking.rename ? [] : ['me', 'join']] : [], ...asking.rename ? [] : ['guest']] })
+    : asking ? brain.ask('command', { pcm, own: voice, allowed: asking.shoot ? ['no', 'skip', 'stop', 'back', 'leave'] : ['yes', 'no', 'stop', 'back', 'leave'] })
+    : brain.ask('command', { pcm, allowed: SPOKEN[from] ?? [...Object.keys(ORDERS[from]), ...canLeave() ? ['leave'] : [], ...Object.keys(answers())], strict: from === 'PLAY', same: sameHere(), own: voice, homely: ['yes', 'no'] })).then(reply => ({ ...reply, ms: brain.lastMs }));
   try {
     const guess = naming ? null : think(early).catch(() => null);
     const pcm = await whole;
@@ -896,7 +908,9 @@ async function hear(early, whole){
     if (phase !== from || ask !== asking || stand() !== step) return sayHeard('');   // the game moved on
     unheard = what || reply.name ? 0 : unheard + 1;
     sayHeard(what ? reply.command.text : reply.name ?? '?');
+    if (what === 'leave') return leaveAloud();
     if (asking) return answer(reply);
+    if (what === 'stay') return dontLeave();
     if (what) act(what, undefined, '');
   } catch (problem){ note('error', { message: 'voice: ' + problem.message }); setListening('failed'); }
   finally { hearing = false; }
@@ -1100,7 +1114,7 @@ function paintBoards(){
       forget.onclick = () => {
         if (!forget.classList.contains('sure')){ forget.classList.add('sure'); forget.textContent = t('sure'); setTimeout(paintBoards, 4000); return; }
         refusals.add(p.faces); roster.remove(p.id);
-        for (const q of players) if (q.known === p){ q.known = null; q.guest = q.chosen = true; q.record = false; } callThem();
+        for (const q of players) if (q.known === p){ refuse(q, p.faces); q.known = null; q.guest = q.chosen = true; q.record = false; } callThem();
         phase === 'RESULT' ? paintResult() : paintBoards();
       };
       const who = named('button', 'who', p.name); who.type = 'button'; who.title = t('doRename');
@@ -1301,13 +1315,15 @@ function cameraOff(problem = ''){
 }
 // The X on every screen: camera and microphone off, back to the first screen. From there it closes the tab.
 // In the middle of a match it asks once more, because that match is not kept.
-let sureAt = -Infinity;
+let sureUntil = -Infinity;
+const sureNow = () => performance.now() < sureUntil;
+function dontLeave(){ sureUntil = -Infinity; paintLeave(); }
+function askLeave(ms){ sureUntil = performance.now() + ms; if (phase === 'PLAY') pause(); paintLeave(); setTimeout(paintLeave, ms + 100); }
+// Said out loud it always asks first: with the microphone off, no one can say "start" again.
+function leaveAloud(){ sound.play('heard'); if (sureNow()) leave(); else askLeave(8000); }
 function leave(){
-  if (['COUNT', 'PLAY', 'PAUSE'].includes(phase) && players.some(p => p.squats) && performance.now() - sureAt > 4000){
-    sureAt = performance.now(); if (phase === 'PLAY') pause();
-    paintLeave(); setTimeout(paintLeave, 4100); return;
-  }
-  sureAt = -Infinity;
+  if (['COUNT', 'PLAY', 'PAUSE'].includes(phase) && players.some(p => p.squats) && !sureNow()) return askLeave(4000);
+  sureUntil = -Infinity;
   if (tracker || opening || video.srcObject || mic){
     left = true; note('left', { phase }); cameraOff(); paintLeave(); return;
   }
@@ -1315,7 +1331,7 @@ function leave(){
   setTimeout(() => { problemKey = 'closeTab'; paintLanguage(); }, 300);
 }
 function paintLeave(){
-  const sure = performance.now() - sureAt < 4000, b = $('leave');
+  const sure = sureNow(), b = $('leave');
   localize(b, voice === 'he'); b.classList.toggle('sure', sure); b.title = t('leave');
   $('leaveText').textContent = t(sure ? 'sureLeave' : 'leave');
 }

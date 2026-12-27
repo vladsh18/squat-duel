@@ -3,12 +3,13 @@ import { NAMES } from './names.js';
 import { COLORS } from './words.js';
 
 export const PHRASES = {
-  start:    { en: ['Start', 'Go', "Let's go", 'Start the game', "Let's start"], he: ['התחל', 'להתחיל', 'מתחילים', 'קדימה', 'יאללה', 'מוכנים'] },
-  again:    { en: ['Again', 'Play again', 'One more time', 'Rematch'], he: ['שוב', 'עוד פעם', 'עוד סיבוב', 'משחק חדש'] },
+  start:    { en: ['Start', 'Go', "Let's go", 'Start the game', "Let's start", 'Ready', "We're ready"], he: ['התחל', 'להתחיל', 'מתחילים', 'קדימה', 'יאללה', 'מוכנים', 'אנחנו מוכנים'] },
+  again:    { en: ['Again', 'Play again', 'One more time', 'Rematch', 'Another game', 'One more'], he: ['שוב', 'עוד פעם', 'עוד סיבוב', 'משחק חדש', 'עוד משחק', 'עוד אחד'] },
   pause:    { en: ['Pause', 'Hold on', 'Pause the game'], he: ['הפסקה', 'רגע', 'חכה'] },
   resume:   { en: ['Continue', 'Resume', 'Keep going'], he: ['המשך', 'להמשיך', 'ממשיכים'] },
   stop:     { en: ['Stop', 'Stop the game', 'End the game', 'Finish'], he: ['עצור', 'סטופ', 'סיום', 'לסיים', 'סוף המשחק'] },
-  back:     { en: ['Back', 'Go back', 'Main menu', 'Exit'], he: ['חזרה', 'אחורה', 'תפריט', 'יציאה'] },
+  back:     { en: ['Back', 'Go back', 'Main menu'], he: ['חזרה', 'אחורה', 'תפריט'] },
+  leave:    { en: ['Exit', 'Exit the game', 'Quit'], he: ['יציאה', 'לצאת'] },
   board:    { en: ['Leaderboard', 'Show the leaderboard', 'High scores'], he: ['שיאים', 'טבלה', 'לוח שיאים'] },
   join:     { en: ['Sign up', 'Sign me up', 'New player', 'Register'], he: ['להצטרף', 'מצטרפים', 'פעם ראשונה', 'שם חדש', 'שחקן חדש', 'שחקנית חדשה'] },
   next:     { en: ['Next', 'Next player', 'Keep it'], he: ['הבא', 'הלאה', 'להשאיר'] },
@@ -24,11 +25,11 @@ export const PHRASES = {
   90:       { en: ['Ninety seconds', '90 seconds'], he: ['תשעים שניות', '90 שניות'] },
   stranger: { en: ["That's not me", 'Wrong name'], he: ['זה לא אני', 'שם לא נכון'] },
   photo:    { en: ['New photo', 'Take my photo', 'Photo'], he: ['תמונה חדשה', 'תמונה', 'עוד תמונה'] },
-  music:    { en: ['Music on', 'Play music'], he: ['מוזיקה', 'עם מוזיקה'] },
-  softMusic: { en: ['Quiet music', 'Soft music', 'Music down'], he: ['מוזיקה חלשה', 'מוזיקה שקטה'] },
-  noMusic:  { en: ['No music', 'Music off'], he: ['בלי מוזיקה'] },
-  yes:      { en: ['Yes', 'Yeah', 'OK', 'Correct', "That's right"], he: ['כן', 'נכון', 'בטח', 'בסדר'] },
-  no:       { en: ['No', 'No thanks', 'Another one'], he: ['לא', 'לא תודה', 'תמונה אחרת'] },
+  music:    { en: ['Music on', 'Play music', 'Normal music'], he: ['מוזיקה', 'עם מוזיקה', 'מוזיקה רגילה'] },
+  softMusic: { en: ['Quiet music', 'Soft music', 'Music down', 'Low music'], he: ['מוזיקה חלשה', 'מוזיקה שקטה'] },
+  noMusic:  { en: ['No music', 'Music off'], he: ['בלי מוזיקה', 'מוזיקה כבויה'] },
+  yes:      { en: ['Yes', 'Yeah', 'OK', 'Correct', 'Right', "That's right", 'Sure'], he: ['כן', 'נכון', 'בטח', 'בסדר', 'אוקיי', 'סבבה'] },
+  no:       { en: ['No', 'No thanks', 'Wrong'], he: ['לא', 'לא תודה', 'לא נכון'] },
   skip:     { en: ['Skip', 'Skip it'], he: ['דלג', 'לדלג'] },
 };
 

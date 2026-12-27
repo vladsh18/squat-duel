@@ -25,10 +25,11 @@ const SCORED = 10, BEGINNINGS = 4;
 // own: the language the game speaks. The other one works too, but has to be clearer: without
 // this, English "again" often beat Hebrew words that the model spells badly.
 const FOREIGN = 2.5;
-async function commands(w, sound, allowed, same = {}, own = ''){
+// homely: commands taken in the game's own language only. A short "yes" fits half of what is said in Hebrew.
+async function commands(w, sound, allowed, same = {}, own = '', homely = []){
   const heard = [];
   for (const lang of ['en', 'he']){
-    const every = allowed.flatMap(what => PHRASES[what][lang].map(text => ({ what: same[what] ?? what, text, lang })));
+    const every = allowed.filter(what => !own || lang === own || !homely.includes(what)).flatMap(what => PHRASES[what][lang].map(text => ({ what: same[what] ?? what, text, lang })));
     const near = every.length > SCORED ? new Set(await w.likeliest(sound, lang, every.map(p => p.text), SCORED, BEGINNINGS)) : null;
     const list = near ? every.filter(p => near.has(p.text)) : every;
     const scores = await w.score(sound, lang, list.map(p => SPELLED[p.text] ?? p.text));
@@ -40,8 +41,8 @@ async function commands(w, sound, allowed, same = {}, own = ''){
 const JOBS = {
   loadEars: async () => { const w = await ears(); await w.score(await w.listen(new Float32Array(16000)), 'en', ['Start']); return ort.env.wasm.numThreads; },
   loadEyes: async () => { await eyes(); },
-  async command({ pcm, allowed, same, own, strict }){
-    const limits = strict ? STRICT : LIMITS, w = await ears(), sound = await w.listen(pcm), heard = await commands(w, sound, allowed, same, own);
+  async command({ pcm, allowed, same, own, strict, homely }){
+    const limits = strict ? STRICT : LIMITS, w = await ears(), sound = await w.listen(pcm), heard = await commands(w, sound, allowed, same, own, homely);
     return { command: decide(heard, limits), clear: clear(heard, limits), heard: heard.slice(0, 3) };
   },
   async name({ pcm, allowed, lang, known, wrong, own }){

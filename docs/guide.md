@@ -70,7 +70,8 @@ The screen always shows what works right now. You can also click it.
 | Pause | הפסקה | Raise both arms while standing |
 | Next | הבא | Raise one arm |
 | Back | חזרה | Cross your arms |
-| Yes / No | כן / לא | Raise both arms / cross your arms |
+| Yes, OK, Right / No | כן, בסדר, נכון / לא | Raise both arms / cross your arms |
+| Exit (say it twice) | יציאה | |
 | Players | שחקנים | |
 | Colors | צבעים | Raise one arm |
 | Leaderboard | שיאים | |
@@ -84,6 +85,8 @@ The screen always shows what works right now. You can also click it.
 </picture>
 
 To change the language, click it on the first screen or the result screen.
+
+The words on the buttons always work, and so do many close ones. When the game asks something, like "Ready?" or "Another game?", you can also just say "yes" or "OK".
 
 Speak when the game is quiet. Hold an arm sign for a second or so, until the circle fills up.
 

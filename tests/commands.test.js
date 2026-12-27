@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PHRASES, SPELLED, STRICT, clear, decide, pickName } from '../src/commands.js';
 import { NAMES } from '../src/names.js';
+import { WORDS } from '../src/words.js';
+import { readFileSync } from 'node:fs';
 
 test('a clear command is obeyed', () => {
   assert.equal(decide([{ what: 'stop', score: -9 }, { what: 'start', score: -2 }]).what, 'start');
@@ -63,4 +65,16 @@ test('names: new ones are kept, noise is not', () => {
 test('the name lists hold clean names', () => {
   for (const n of NAMES.he) assert.match(n, /^[\u05d0-\u05ea]+$/);
   for (const n of NAMES.en) assert.match(n, /^[A-Z][a-z]+$/);
+});
+// What a button shows is what people say. In quotes on the screen, so it has to work.
+test('the word on every button is understood, in both languages', () => {
+  const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8'), plain = s => s.replace('’', "'");
+  const pairs = [...main.matchAll(/\['(\w+)', '(do\w+)'/g), ...main.matchAll(/does: '(\w+)', word: '(\w+)'/g)].map(m => [m[1], m[2]]);
+  assert.ok(pairs.length > 20);
+  for (const [what, word] of [...pairs, ['leave', 'leave']]) ['en', 'he'].forEach((lang, i) =>
+    assert.ok(PHRASES[what][lang].includes(plain(WORDS[word][i])), `${WORDS[word][i]} does not ${what}`));
+});
+test('close words answer a question', () => {
+  for (const w of ['OK', 'Right', 'Yeah']) assert.ok(PHRASES.yes.en.includes(w), w);
+  for (const w of ['כן', 'נכון', 'בסדר', 'אוקיי']) assert.ok(PHRASES.yes.he.includes(w), w);
 });
