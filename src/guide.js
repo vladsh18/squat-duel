@@ -180,6 +180,14 @@ export const LINES = {
   },
 };
 
+// Hebrew is written without vowels, and the Mac's voice guesses these words wrong ("instead of" for "in place").
+// With vowel marks it reads them right. Only what is spoken gets them, never what is shown.
+const MARKED = [['מי משחק', 'מי מְשַׂחֵק'], ['משחק שני', 'משחק שֵׁנִי'], ['במקום', 'בַּמָּקוֹם'], ['למקומות', 'לַמְּקוֹמוֹת'],
+  ['איזה שם', 'איזה שֵׁם'], ['בלי שם', 'בלי שֵׁם'], ['להוסיף שם', 'להוסיף שֵׁם'], ['צעד', 'צַעַד'], ['תיקו', 'תֵּיקוּ'], ['כן', 'כֵּן'],
+  ['בירוק', 'בְּיָרוֹק'], ['בסגול', 'בְּסָגוֹל'], ['בכתום', 'בְּכָתוֹם']]
+  .map(([plain, marked]) => [new RegExp(`(?<!\\p{L})${plain}(?!\\p{L})`, 'gu'), marked]);
+const readable = (text, lang) => lang === 'he' ? MARKED.reduce((t, [plain, marked]) => t.replace(plain, marked), text) : text;
+
 // Best first. "Enhanced" and "Premium" are better recordings that Mac owners can add in System
 // Settings, so those come before any name. Voices nobody listed come next, joke voices last.
 const GOOD = [/\(premium\)/i, /\(enhanced\)/i, /natural/i,
@@ -283,6 +291,7 @@ export class Guide {
     step(0);
   }
   #live(mine, key, voice, text, next){
+    text = readable(text, this.lang);
     const u = mine.u = this.makeUtterance(text);                   // keeping u stops it being cleaned up mid-word
     u.voice = voice; u.lang = voice.lang; u.rate = speedOf(key);
     u.onend = u.onerror = next;
