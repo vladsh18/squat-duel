@@ -25,7 +25,7 @@ Go down until your hips are level with your knees, then stand all the way up. St
   <img src="docs/pictures/depth-light.svg" alt="Three squats from the side: hips too high doesn't count, hips level with the knees counts, going extra deep counts too" width="560">
 </picture>
 
-You run the game by talking to it, in English or Hebrew. If the music is too loud, use your arms.
+You run the game by talking to it. If the music is too loud, use your arms.
 
 | Say | Or do this |
 |:--|:--|
@@ -63,7 +63,7 @@ It's a web page that runs in Chrome. The start file opens it straight from your 
 | Face recognition | YuNet and SFace, from [OpenCV Zoo](https://github.com/opencv/opencv_zoo) |
 | Running the speech and face models | [ONNX Runtime Web](https://onnxruntime.ai) by Microsoft |
 | The voice in English | AI-generated with ChatGPT, and [recorded in advance](voice/README.md) |
-| Hebrew and players' names | The voice your computer already has |
+| Players' names and other languages | The voice your computer already has |
 | The music | Written in code, played by the browser |
 
 All of it is in the download, so nothing is fetched while you play. [Contributing](CONTRIBUTING.md) shows which file does what.

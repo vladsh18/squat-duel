@@ -8,10 +8,9 @@
 - Taking a profile photo is much quicker, and you still choose from three.
 - The voice speaks more calmly while you get ready, one sentence at a time, and you can answer in the pause.
 - English has a new, warmer voice. It is recorded, so it sounds the same on every computer.
-- The Hebrew voice no longer misreads common words, such as "במקום הראשון".
 - Music while you squat. You can make it quieter or turn it off.
 - Saying "pause" during a round works far more often. The voice lets you finish, and repeats a correction less and less.
-- In Hebrew, "שיאים" and "לוח שיאים" open the leaderboard. The game used to hear "סיום". "יציאה" is understood too.
+- The voice misreads fewer words, and the game understands more of what you say.
 
 ## 0.1.0
 
