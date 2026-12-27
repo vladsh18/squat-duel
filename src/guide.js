@@ -30,6 +30,12 @@ const ARRIVED = 'photoPick';                         // the photos are taken, so
 const WORD_MS = 250;                                 // how long an urgent line waits for the word to end
 // Silence between two lines: while people get ready, before an answer to what one of them just said or did, and while they squat.
 const CALM_BREATH = 2000, BREATH = 700, QUICK_BREATH = 250;
+// The game cannot hear anyone while it speaks. So during the match advice leaves enough silence after a line to begin
+// a word, and holds back while a player is in the middle of one. Otherwise "pause" is lost most of the time.
+// The count goes on regardless, and after "go" nobody wants a pause.
+const OPEN_MS = 2500, NO_OPENING = new Set(['count', 'go']);
+// These let a player finish the word, but are only true for a moment. "הפסקה" and the silence that ends it take 1.3 s.
+const POLITE = new Set(['half', 'ten']), POLITE_MS = 1500;
 const ANSWER_MS = 50;                                // an answer is given at once, everything later is a new thought
 const PATIENCE = 8000, QUICK_PATIENCE = 1000;        // a line that waited longer is not said any more
 const MOVES = new Set(['stepBack', 'back', 'closer', 'left', 'right']), MOVE_MS = 4000;   // time to take one step before hearing about another
@@ -198,15 +204,17 @@ export class Guide {
   constructor({ synth = globalThis.speechSynthesis,
                 makeUtterance = text => new SpeechSynthesisUtterance(text),
                 clock = () => performance.now(), random = Math.random, onSay = () => {}, recorded = null,
+                speaking = () => false,                             // is a player saying a word right now?
                 later = (run, ms) => setTimeout(run, ms) } = {}){
-    Object.assign(this, { synth, makeUtterance, clock, random, onSay, recorded, later });
+    Object.assign(this, { synth, makeUtterance, clock, random, onSay, recorded, speaking, later });
     this.turns = new Map();                                        // which version of a line comes next
     this.lang = 'off'; this.heard = new Map(); this.moved = new Map();
+    this.told = new Map();                                         // how often a correction was given since that player last got one right
     this.current = this.next = null;                               // being said, and waiting for it to end
     this.due = Infinity;                                           // when a line comes that cannot wait: nothing small may run into it
     this.names = [null, null];                                     // set when a player is recognised
     this.colors = ['blue', 'yellow'];                              // everyone else is called by color
-    this.quietAt = this.askedAt = -Infinity;
+    this.quietAt = this.askedAt = this.openAt = -Infinity;
     this.calm = false;                                             // people are getting ready: no hurry
   }
   // still talking, about to, or only just finished: its echo may still be in the room
@@ -231,7 +239,9 @@ export class Guide {
   set(lang){ this.lang = lang; this.hush(); this.#stop(); }
 
   // Nothing that was said or waiting matters any more.
-  hush(){ this.next = null; this.heard.clear(); this.moved.clear(); this.#cut(); }
+  hush(){ this.next = null; this.heard.clear(); this.moved.clear(); this.told.clear(); this.#cut(); }
+  // This player did a good squat, so the next correction is a new one.
+  well(who){ for (const id of this.told.keys()) if (id.endsWith(`/${who}`)) this.told.delete(id); }
   // The game moved on, so most lines that still wait are no longer true.
   movedOn(){ if (!CLOSING.has(this.next?.key)) this.forget(); }
   forget(){
@@ -246,9 +256,11 @@ export class Guide {
   say(key, vars = {}){
     if (this.lang === 'off') return false;
     const now = this.clock(), level = LEVEL[key], id = `${key}/${vars.who ?? ''}`, urgent = URGENT.has(key);
-    if (now - (this.heard.get(id) ?? -Infinity) < (LONG_GAP[key] ?? GAP[level])) return false;
+    const told = this.told.get(id) ?? 0, gap = LONG_GAP[key] ?? GAP[level] * 2 ** Math.min(2, Math.max(0, told - 1));
+    if (now - (this.heard.get(id) ?? -Infinity) < gap) return false;
     if (MOVES.has(key) && now - (this.moved.get(vars.who) ?? -Infinity) < MOVE_MS) return false;
     this.#release();
+    if (level < 3 && (this.speaking() || !this.calm && now - this.openAt < OPEN_MS)) return false;
     const breath = quick(key) ? QUICK_BREATH : this.calm && now - this.askedAt > ANSWER_MS ? CALM_BREATH : BREATH;
     const waits = this.next || !this.#rested({ key, breath }), voice = this.#voice(this.lang);
     if (!voice && !this.recorded?.has(this.lang) || !urgent && waits && (level < 3 || this.next && URGENT.has(this.next.key))) return false;
@@ -259,8 +271,9 @@ export class Guide {
     if (level < 3 && now + lasts([make].flat()[0]) > this.due) return false;
     this.forget();
     this.askedAt = -Infinity;
-    const line = { key, id, voice, breath, text: this.#version(key, make), until: now + (quick(key) ? QUICK_PATIENCE : PATIENCE) };
-    this.heard.set(id, now); if (MOVES.has(key)) this.moved.set(vars.who, now);
+    const line = { key, id, voice, breath, text: this.#version(key, make), polite: now + POLITE_MS,
+      until: now + (POLITE.has(key) ? POLITE_MS + QUICK_PATIENCE : quick(key) ? QUICK_PATIENCE : PATIENCE) };
+    this.heard.set(id, now); if (level === 1) this.told.set(id, told + 1); if (MOVES.has(key)) this.moved.set(vars.who, now);
     if (urgent && !this.current || !waits){ this.next = null; this.#speak(line); return true; }
     this.next = line;
     if (urgent) this.#cut(); else if (key === ARRIVED) this.#end();
@@ -269,7 +282,7 @@ export class Guide {
   }
   #speak({ key, voice, text }){
     const list = this.recorded?.has(this.lang) ? this.recorded.pieces(text, this.lang) : [{ live: text, pause: 0 }];
-    const mine = this.current = { at: this.clock(), text, stop: () => {} };
+    const mine = this.current = { key, at: this.clock(), text, stop: () => {} };
     const step = i => {
       if (mine.over || this.current !== mine) return;
       if (i === list.length) return this.#finish(mine);
@@ -294,7 +307,7 @@ export class Guide {
   }
   #finish(line, at = this.clock()){
     if (!line || this.current !== line) return;
-    this.current = null; this.quietAt = at;
+    this.current = null; this.quietAt = at; if (!NO_OPENING.has(line.key)) this.openAt = at;
     this.#release(); this.#check();
   }
   #stop(){ const line = this.current; if (!line) return; line.over = true; line.stop(); this.#finish(line); }
@@ -308,7 +321,9 @@ export class Guide {
   #rest(line){
     const now = this.clock(), { current } = this;
     if (current) return Math.max(0, current.at + longest(current.text) - now);
-    return URGENT.has(line?.key) ? 0 : Math.max(0, this.quietAt + (line?.breath ?? 0) - now);
+    if (URGENT.has(line?.key)) return 0;
+    const rest = Math.max(0, this.quietAt + (line?.breath ?? 0) - now);
+    return !rest && POLITE.has(line?.key) && now < (line.polite ?? Infinity) && this.speaking() ? 50 : rest;
   }
   #rested(line){ return !this.current && this.#rest(line) === 0; }
   #release(){
@@ -318,5 +333,5 @@ export class Guide {
     if (this.clock() > this.next.until) return this.forget();
     const { next } = this; this.next = null; this.#speak(next);
   }
-  #check(){ if (this.next) this.later(() => { this.#release(); }, this.#rest(this.next)); }
+  #check(){ if (this.next) this.later(() => { this.#release(); if (POLITE.has(this.next?.key)) this.#check(); }, this.#rest(this.next)); }
 }

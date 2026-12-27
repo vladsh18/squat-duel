@@ -32,6 +32,12 @@ test('recognizing starts at a short pause and is called off when the speaker goe
   assert.deepEqual(kinds(news(new Cutter(), [50, .001], [20, .2], [16, .001], [20, .2], [40, .001])), ['maybe', 'goes on', 'maybe', 'over']);
   assert.deepEqual(kinds(news(new Cutter(), [50, .001], [20, .2], [8, .001], [20, .2], [40, .001])), ['maybe', 'over'], 'a gap inside a word is nothing');
 });
+test('a word in progress is noticed until it is over, a beep or long cheering is not', () => {
+  const during = (...parts) => { const cutter = new Cutter(); return parts.map(([steps, loud]) => { news(cutter, [steps, loud]); return cutter.word; }); };
+  assert.deepEqual(during([50, .001], [4, .2], [10, .2], [20, .001], [10, .001]), [false, false, true, true, false]);
+  assert.deepEqual(during([50, .001], [5, .2], [10, .001]), [false, false, false]);
+  assert.deepEqual(during([50, .001], [50, .2], [80, .2]), [false, true, false]);
+});
 test('the mel picture shows a tone in one band', () => {
   const pcm = Float32Array.from({ length: 16000 }, (_, i) => Math.sin(2 * Math.PI * 1000 * i / 16000)), pic = melPicture(pcm, 400);
   const column = Array.from({ length: 80 }, (_, m) => pic[m * 400 + 50]);

@@ -191,7 +191,7 @@ test('a waiting line is forgotten when the game moves on, and can be said again 
 test('advice also leaves a breath after the line before it', () => {
   const t = setup();
   t.guide.say('colorIs', { color: 'Green' }); t.finish(); t.wait(200);
-  assert.equal(t.guide.say('still'), false); t.wait(BREATH); assert.equal(t.guide.say('still'), true);
+  assert.equal(t.guide.say('still'), false); t.wait(3000); assert.equal(t.guide.say('still'), true);
 });
 test('only the count, go, a stopped clock and the end may cut a line', () => {
   const cuts = Object.keys(LEVEL).filter(key => {
@@ -241,17 +241,24 @@ test('nothing small starts when it would run into the countdown', () => {
 });
 test('one player is not sent left, then right, then back in one breath', () => {
   const t = setup();
-  t.guide.say('left', { who: 0 }); t.finish(); t.wait(2000);
+  t.guide.say('left', { who: 0 }); t.finish(); t.wait(3000);
   assert.equal(t.guide.say('right', { who: 0 }), false); assert.equal(t.guide.say('right', { who: 1 }), true);
   t.finish(); t.wait(4000); assert.equal(t.guide.say('right', { who: 0 }), true);
 });
 test('does not nag: the same line to the same player waits', () => {
   const t = setup();
-  t.guide.say('low', { who: 0 }); t.finish(); t.wait(500);
+  t.guide.say('low', { who: 0 }); t.finish(); t.wait(3000);
   assert.equal(t.guide.say('low', { who: 0 }), false);
   assert.equal(t.guide.say('low', { who: 1 }), true);
   t.finish(); t.wait(5000);
   assert.equal(t.guide.say('low', { who: 0 }), true);
+});
+// how often a line is said to somebody who needs it all the time
+const nagged = (t, seconds, then = () => {}) => { let n = 0; for (let s = 0; s < seconds * 10; s++){ if (t.guide.say('low', { who: 0 })){ n++; t.finish(); then(); } t.wait(100); } return n; };
+test('a correction that does not help is repeated less and less, until that player gets one right', () => {
+  assert.equal(nagged(setup(), 60), 5);                            // after 0, 4, 12, 28 and 44 seconds
+  const t = setup(); assert.ok(nagged(t, 60, () => t.guide.well(0)) >= 12);
+  const other = setup(); assert.equal(nagged(other, 60, () => other.guide.well(1)), 5);
 });
 test('a voice that never reports finishing does not silence the game', () => {
   const t = setup();
@@ -338,8 +345,30 @@ test('something a player did a while ago does not hurry the next line', () => {
   const t = calm(); t.guide.say('still'); t.guide.enough(); t.wait(500); t.guide.say('whoPlays', { color: 'Blue' }); t.finish();
   t.wait(1900); assert.equal(t.said.length, 1);
 });
-test('during the match the pauses stay short', () => {
-  const t = setup(); t.guide.say('low', { who: 0 }); t.finish(); t.wait(300); assert.equal(t.guide.say('stand', { who: 1 }), true);
+// During the match the game is deaf while it speaks, so "pause" needs moments in which it surely does not.
+test('during the match every line is followed by a silence in which a player can say pause', () => {
+  for (const key of ['low', 'streak', 'lost', 'half']){
+    const t = setup(); t.guide.say(key, { who: 0, n: 5 }); t.finish();
+    t.wait(2400); for (const next of ['stand', 'lead', 'lost']) assert.equal(t.guide.say(next, { who: 1 }), false, `${next} after ${key}`);
+    t.wait(200); assert.equal(t.guide.say('stand', { who: 1 }), true, key);
+  }
+});
+test('nobody says pause right after "go", so the first good squat is still praised', () => {
+  const t = setup(); t.guide.say('go'); t.finish(); t.wait(1000); assert.equal(t.guide.say('first', { who: 0 }), true);
+});
+test('time calls do not wait for that silence', () => {
+  const t = setup(); t.guide.say('low', { who: 0 }); t.finish(); t.wait(300); t.guide.say('ten', { apart: 2 }); assert.equal(t.texts().at(-1), 'Ten seconds.');
+});
+test('the game does not start talking while a player is speaking', () => {
+  const t = setup(); let speaking = true; t.guide.speaking = () => speaking;
+  assert.equal(t.guide.say('low', { who: 0 }), false); assert.equal(t.guide.say('lost', { who: 0 }), false);
+  t.guide.say('ten', { apart: 2 }); t.wait(1400); assert.equal(t.said.length, 0);    // "הפסקה", and the silence after it
+  speaking = false; t.wait(200); assert.deepEqual(t.texts(), ['Ten seconds.']);
+});
+test('a time call waits for a speaker only as long as it is true, and the count not at all', () => {
+  const t = setup(); t.guide.speaking = () => true;
+  t.guide.say('half', {}); t.wait(1700); assert.deepEqual(t.texts(), ['Halfway.']); t.finish();
+  t.guide.say('count', { n: 5 }); assert.equal(t.texts().at(-1), '5');
 });
 test('players are heard in the silence before the next line, but not while the voice speaks', () => {
   const t = calm(); t.guide.say('still'); t.guide.say('whoPlays', { color: 'Blue' }); assert.ok(t.guide.aloud);

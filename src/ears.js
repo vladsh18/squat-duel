@@ -3,6 +3,7 @@
 export const RATE = 16000;
 const STEP = RATE / 50;                                  // 20 ms
 const CUT = { quietest: 0.006, over: 3, begin: 3, before: 15, pause: 12, silence: 24, shortest: 7, longest: 180 };   // in steps
+const LONGEST_COMMAND = 125;                             // also in steps
 // While the game plays music, only the sound above 1.5 kHz decides whether someone speaks: words are strong
 // there and the music, on purpose, is not. Measured with src/music.js: 15 dB more music before words get lost.
 // Those sounds come late in a word like "pause", so more of what came before is kept, without the bass and drums.
@@ -27,6 +28,9 @@ const steep = hz => [new Above(hz, .541), new Above(hz, 1.307)];
 export class Cutter {
   constructor(cut = CUT){ this.cut = cut; this.floor = 0.004; this.highFloor = 0.001; this.high = steep(MUSIC.above); this.bass = steep(MUSIC.bass); this.near = 0; this.drop(); }
   drop(){ this.steps = []; this.voiced = 0; this.quiet = 0; this.run = 0; this.talking = false; }
+  // Someone is in the middle of a word. The game's own beeps are shorter than a word, or too low to be noticed during
+  // music. Noise that lasts longer than any command is cheering.
+  get word(){ return this.talking && (this.near > 0 || this.voiced >= this.cut.shortest) && this.steps.length < LONGEST_COMMAND; }
   // Takes 20 ms of sound, and whether the game plays music. Returns { early: sound } at a short pause, so that recognizing can start,
   // then { whole: sound } when it stays quiet, or { whole: null } when they go on; otherwise null.
   add(step, music = false){
