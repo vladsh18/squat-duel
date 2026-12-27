@@ -12,7 +12,11 @@
 
 This happens the first time, because the game came from the internet and your computer doesn't know who made it.
 
-**On a Mac**, you get a warning with a "Done" button. Click it (not "Move to Trash"). Then open System Settings, go to Privacy & Security, scroll down and click "Open Anyway". You only do this once for each version.
+**On a Mac**, this only happens if you downloaded the app with a browser. Click "Done", then install it with this line in the Terminal app instead:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/vladsh18/squat-duel/main/install.sh | bash
+```
 
 **On Windows**, click "More info" and then "Run anyway".
 

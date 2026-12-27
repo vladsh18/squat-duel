@@ -2,7 +2,7 @@
 
 ## 0.2.1
 
-- The game is now a normal Mac app. Drag it to Applications and open it, with no folder to unzip.
+- The game is now a normal Mac app. One line installs it, with no folder to unzip.
 - `npm start` works on Windows too, and opens the game for you.
 - The guide explains where your scores are saved and how to delete them.
 

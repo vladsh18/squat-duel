@@ -10,8 +10,14 @@ You need a computer with a webcam, and [Chrome](https://www.google.com/chrome/).
 
 **On a Mac** with macOS 13 or newer
 
-1. Download [Squat Duel for Mac](../../releases/latest/download/Squat-Duel-Mac.dmg) and open the file.
-2. Drag Squat Duel to Applications, and open it from there.
+1. Open the Terminal app. Press Cmd and Space, type "Terminal" and press Return.
+2. Paste this line and press Return:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/vladsh18/squat-duel/main/install.sh | bash
+```
+
+It puts Squat Duel in your Applications and opens it. Next time, open it from there like any other app. To get a newer version, paste the line again.
 
 **On Windows**
 
@@ -20,7 +26,7 @@ You need a computer with a webcam, and [Chrome](https://www.google.com/chrome/).
 
 When Chrome opens, click "Turn on camera". That is the last time you need the mouse.
 
-The first time, your computer may warn you, because it doesn't know who made the game. Here is [what to click](docs/guide.md#the-computer-blocks-the-start-file).
+Windows may warn you the first time, because it doesn't know who made the game. Click "More info" and then "Run anyway".
 
 ## How to play
 
