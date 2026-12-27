@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Cutter } from '../src/ears.js';
-import { melPicture, Tokens } from '../src/whisper.js';
+import { melPicture, shortlist, Tokens } from '../src/whisper.js';
 import { fit, strongestFace } from '../src/faces.js';
 
 const step = loud => Float32Array.from({ length: 320 }, (_, i) => loud * Math.sin(i / 3));
@@ -32,6 +32,12 @@ test('recognizing starts at a short pause and is called off when the speaker goe
   assert.deepEqual(kinds(news(new Cutter(), [50, .001], [20, .2], [16, .001], [20, .2], [40, .001])), ['maybe', 'goes on', 'maybe', 'over']);
   assert.deepEqual(kinds(news(new Cutter(), [50, .001], [20, .2], [8, .001], [20, .2], [40, .001])), ['maybe', 'over'], 'a gap inside a word is nothing');
 });
+test('a word in progress is noticed until it is over, a beep or long cheering is not', () => {
+  const during = (...parts) => { const cutter = new Cutter(); return parts.map(([steps, loud]) => { news(cutter, [steps, loud]); return cutter.word; }); };
+  assert.deepEqual(during([50, .001], [4, .2], [10, .2], [20, .001], [10, .001]), [false, false, true, true, false]);
+  assert.deepEqual(during([50, .001], [5, .2], [10, .001]), [false, false, false]);
+  assert.deepEqual(during([50, .001], [50, .2], [80, .2]), [false, true, false]);
+});
 test('the mel picture shows a tone in one band', () => {
   const pcm = Float32Array.from({ length: 16000 }, (_, i) => Math.sin(2 * Math.PI * 1000 * i / 16000)), pic = melPicture(pcm, 400);
   const column = Array.from({ length: 80 }, (_, m) => pic[m * 400 + 50]);
@@ -41,6 +47,12 @@ test('the mel picture shows a tone in one band', () => {
 test('text survives the trip through tokens, in both languages', () => {
   const t = new Tokens(readFileSync(new URL('../vendor/whisper/pieces.txt', import.meta.url), 'utf8'));
   for (const text of ['Start the game', '30 seconds', 'להתחיל', 'עוד פעם']) assert.equal(t.decode(t.encode(text)), text);
+});
+test('phrases that begin alike stay together, so many of them cannot push the others out', () => {
+  const ranked = [...Array(9).fill('sh'), 's', 's', 'a', 'b', 'c'].map((head, i) => ({ text: head + i, head }));
+  assert.equal(shortlist(ranked, 10, 4).length, 13);
+  assert.deepEqual(shortlist(ranked.slice(9), 1, 2), ['s9', 's10', 'a11']);
+  assert.equal(shortlist(ranked, 99, 4).length, 14);
 });
 test('face marks give back the turn and scale that made them', () => {
   const places = [[38.2946, 51.6963], [73.5318, 51.5014], [56.0252, 71.7366], [41.5493, 92.3655], [70.7299, 92.2041]];

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PHRASES, decide, pickName } from '../src/commands.js';
+import { PHRASES, SPELLED, clear, decide, pickName } from '../src/commands.js';
 import { NAMES } from '../src/names.js';
 
 test('a clear command is obeyed', () => {
@@ -13,6 +13,22 @@ test('unlikely or undecided speech is not a command', () => {
   assert.equal(decide([{ what: 'start', score: -13 }]), null);
   assert.equal(decide([{ what: 'start', score: -3 }, { what: 'stop', score: -4 }]), null);
   assert.equal(decide([]), null);
+});
+// Scores the model gave to a clear voice. It likes the common word "סיום" also when someone says "שיאים".
+const said = (...list) => list.map(([text, score]) => ({ what: Object.keys(PHRASES).find(w => PHRASES[w].he.includes(text)), text, score }));
+test('"שיאים" is not taken for "סיום", and the other way round', () => {
+  assert.equal(decide(said(['סיום', -5.9], ['שיאים', -8.8], ['שוב', -13.3])).what, 'board');
+  assert.equal(decide(said(['סיום', -5.5], ['שיאים', -8.4], ['לסיים', -11.5])).what, 'board');
+  assert.equal(decide(said(['סיום', -1.7], ['שיאים', -13.6], ['שוב', -9.6])).what, 'stop');
+  assert.equal(decide(said(['לסיים', -4.8], ['סיום', -7.2], ['שיאים', -10.7])).what, 'stop');
+  assert.equal(decide(said(['סיום', -5.9])).what, 'stop', 'where nobody can ask for high scores');
+});
+test('an early guess between those two waits for the whole word', () => {
+  assert.ok(clear(said(['סיום', -1.7], ['שיאים', -13.6]))); assert.ok(!clear(said(['סיום', -4], ['שיאים', -8.5])));
+});
+test('a spelling for the model belongs to a phrase that exists', () => {
+  const all = Object.values(PHRASES).flatMap(p => [...p.en, ...p.he]);
+  for (const [text, spelled] of Object.entries(SPELLED)){ assert.ok(all.includes(text), text); assert.ok(!all.includes(spelled), spelled); }
 });
 test('every command can be said in both languages, and no phrase means two things', () => {
   for (const lang of ['en', 'he']){

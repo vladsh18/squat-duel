@@ -95,7 +95,7 @@ const seats = new Seats(), roster = new Roster(), log = new DebugLog(), logs = n
 const video = $('camera'), stage = new Stage($('overlay'), video), sound = new Sound(), music = new Music(() => sound.audio);
 const note = (type, data) => log.event(performance.now(), type, data);
 const clips = new Clips();                      // English is recorded. Hebrew is spoken by the computer's own voice
-const guide = new Guide({ recorded: clips, onSay: key => note('say', { key, lang: guide.lang }) });
+const guide = new Guide({ recorded: clips, speaking: () => hearing || !!ears?.cutter.word, onSay: key => note('say', { key, lang: guide.lang }) });
 
 /* -------------------------------- match -------------------------------- */
 // START -> SETUP (measured while standing) -> WHO (until both players are known) -> READY (waits for "start")
@@ -284,7 +284,7 @@ function judge(p, now){
     return;
   }
   const other = players[1 - p.seat], rival = other.squats, passing = p.squats === rival;
-  p.squats++;
+  p.squats++; guide.well(p.seat);
   other.behind = Math.max(other.behind, p.squats - rival);
   p.cue = { deep: result.deep, until: now + (result.deep ? 1400 : 900) };
   sound.play('squat', p.squats);

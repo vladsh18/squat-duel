@@ -2,7 +2,7 @@
 import * as ort from '../vendor/onnxruntime/ort.wasm.min.mjs';
 import { Whisper } from './whisper.js';
 import { FaceReader } from './faces.js';
-import { PHRASES, clear, decide, pickName } from './commands.js';
+import { PHRASES, SPELLED, clear, decide, pickName } from './commands.js';
 import { NAMES } from './names.js';
 
 const vendor = new URL('../vendor/', import.meta.url).href;
@@ -20,7 +20,7 @@ const eyes = () => faces ??= FaceReader.load(ort, from('faces'));
 
 // Commands are understood in both languages at any time. Scoring takes time per phrase, so
 // only those whose beginning fits are scored in full.
-const SCORED = 10;
+const SCORED = 10, BEGINNINGS = 4;
 // same: commands that do the same thing on this screen, so they do not compete.
 // own: the language the game speaks. The other one works too, but has to be clearer: without
 // this, English "again" often beat Hebrew words that the model spells badly.
@@ -29,9 +29,9 @@ async function commands(w, sound, allowed, same = {}, own = ''){
   const heard = [];
   for (const lang of ['en', 'he']){
     const every = allowed.flatMap(what => PHRASES[what][lang].map(text => ({ what: same[what] ?? what, text, lang })));
-    const near = every.length > SCORED ? new Set(await w.likeliest(sound, lang, every.map(p => p.text), SCORED)) : null;
+    const near = every.length > SCORED ? new Set(await w.likeliest(sound, lang, every.map(p => p.text), SCORED, BEGINNINGS)) : null;
     const list = near ? every.filter(p => near.has(p.text)) : every;
-    const scores = await w.score(sound, lang, list.map(p => p.text));
+    const scores = await w.score(sound, lang, list.map(p => SPELLED[p.text] ?? p.text));
     heard.push(...list.map((p, i) => ({ ...p, score: scores[i] - (own && lang !== own ? FOREIGN : 0) })));
   }
   return heard.sort((a, b) => b.score - a.score);

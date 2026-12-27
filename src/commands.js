@@ -37,13 +37,22 @@ export const PHRASES = {
   skip:     { en: ['Skip', 'Skip it'], he: ['דלג', 'לדלג'] },
 };
 
+// The model writes some words its own way, and finds them much better spelled like that. Nobody ever sees these.
+export const SPELLED = { 'לוח שיאים': 'לוח שאים' };
+
 // Scores are log probabilities: 0 is certain. A command must be likely enough and
 // clearly likelier than the next different one; otherwise nobody gave a command.
 export const LIMITS = { least: -10, lead: 2.5 };
 
-// heard: [{ what, score }]
+// A common word that the model also hears when someone says a rarer one that sounds like it. In 24 voices saying
+// "שיאים" it led by 3 at most (once 4.8), in 26 saying "סיום" nearly always by more than 4. So it has to win clearly.
+const COMMON = { 'סיום': 'שיאים' }, CLEARLY = 3.5;
+const leads = heard => heard.flatMap(h => heard.filter(r => r.text && r.text === COMMON[h.text]).map(r => ({ h, by: h.score - r.score })));
+
+// heard: [{ what, text, score }]
 export function decide(heard, { least, lead } = LIMITS){
-  const [first, ...rest] = [...heard].sort((a, b) => b.score - a.score);
+  const wrong = leads(heard).filter(({ by }) => by < CLEARLY).map(({ h }) => h);
+  const [first, ...rest] = heard.filter(h => !wrong.includes(h)).sort((a, b) => b.score - a.score);
   if (!first || first.score < least) return null;
   const next = rest.find(h => h.what !== first.what);
   return !next || first.score - next.score >= lead ? first : null;
@@ -53,6 +62,7 @@ export function decide(heard, { least, lead } = LIMITS){
 // a score by 2.1 at most. So it has to pass, or miss, the limits with room to spare.
 const SPARE = 2.2;
 export const clear = heard => !!decide(heard, { least: LIMITS.least + SPARE, lead: LIMITS.lead + SPARE })
+  && leads(heard).every(({ by }) => Math.abs(by - CLEARLY) >= SPARE)
   || heard.every(h => h.score < LIMITS.least - SPARE);
 
 const INTRO = /^(my name is|the name is|name is|i am|i'm|it's|this is|call me|קוראים לי|השם שלי(?: זה| הוא)?|אני|שמי)\s+/i;
